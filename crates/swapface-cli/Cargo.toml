@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 swapface-core = { path = "../swapface-core" }
 swapface-video = { path = "../swapface-video" }
+swapface-platform.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 serde.workspace = true

@@ -47,7 +47,11 @@ target/
 **/*.rs.bk
 
 # Staged offline ONNX Runtime + CUDA/cuDNN DLLs
-runtime/*.dll
+runtime/**/*.dll
+runtime/**/*.so
+runtime/**/*.so.*
+runtime/**/*.dylib
+models/.coreml_cache/
 
 # Independent judge evaluation artifacts
 benchmarks/judge_artifacts/

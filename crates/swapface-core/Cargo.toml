@@ -20,4 +20,4 @@ tracing.workspace = true
 ort.workspace = true
 nvml-wrapper.workspace = true
 sysinfo.workspace = true
-windows-sys.workspace = true
+swapface-platform.workspace = true

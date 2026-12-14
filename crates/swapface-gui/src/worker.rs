@@ -17,12 +17,6 @@ use swapface_video::{
 
 use crate::state::{SourceAnalysisPayload, TargetAnalysisPayload};
 
-#[cfg(windows)]
-use std::os::windows::process::CommandExt;
-
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
 pub enum WorkerCommand {
     AnalyzeSource {
         path: PathBuf,
@@ -155,9 +149,7 @@ fn bgr_to_rgb(img: &ImageBgr) -> Vec<u8> {
 }
 
 fn extract_video_frame_bgr(ffmpeg: &Path, video_path: &Path, time_s: f64) -> Result<ImageBgr> {
-    let mut cmd = std::process::Command::new(ffmpeg);
-    #[cfg(windows)]
-    cmd.creation_flags(CREATE_NO_WINDOW);
+    let mut cmd = swapface_platform::tools::hidden_command(ffmpeg);
 
     let ss = time_s.max(0.0);
     let out = cmd

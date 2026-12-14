@@ -15,4 +15,4 @@ rayon.workspace = true
 image.workspace = true
 tracing.workspace = true
 nokhwa.workspace = true
-winreg.workspace = true
+swapface-platform.workspace = true

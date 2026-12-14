@@ -5,6 +5,7 @@ members = [
     "crates/swapface-video",
     "crates/swapface-cli",
     "crates/swapface-gui",
+    "crates/swapface-platform",
 ]
 
 [workspace.package]
@@ -13,6 +14,7 @@ edition = "2021"
 license = "MIT"
 
 [workspace.dependencies]
+swapface-platform = { path = "crates/swapface-platform" }
 anyhow = "1.0"
 thiserror = "2.0"
 serde = { version = "1.0", features = ["derive"] }
@@ -26,7 +28,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 sha2 = "0.10"
 hex = "0.4"
 tracing = "0.1"
-ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "half", "load-dynamic", "api-26", "cuda", "directml"] }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "half", "load-dynamic", "api-26", "cuda", "tensorrt", "directml", "coreml"] }
 clap = { version = "4.5", features = ["derive"] }
 eframe = { version = "0.31", default-features = false, features = ["wgpu", "default_fonts", "accesskit"] }
 egui = "0.31"

@@ -136,10 +136,12 @@ fn run_check_hw(profile_str: &str, as_json: bool) -> Result<()> {
             println!("GPU: Not detected via NVML");
         }
         println!(
-            "ORT EPs: CUDA={} DirectML={} TensorRT={}",
+            "Platform: {} | ORT EPs: CUDA={} TensorRT={} DirectML={} CoreML={}",
+            swapface_platform::platform_tag(),
             report.capabilities.cuda_ep,
+            report.capabilities.tensorrt_ep,
             report.capabilities.directml_ep,
-            report.capabilities.tensorrt_ep
+            report.capabilities.coreml_ep
         );
         println!(
             "FFmpeg: {} | FFprobe: {} | NVENC={} NVDEC={}",

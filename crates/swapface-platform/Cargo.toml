@@ -1,0 +1,13 @@
+[package]
+name = "swapface-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OS-specific glue for Open Swapface: runtime library paths, tool discovery, open/reveal, virtual cameras."
+
+[dependencies]
+tracing.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+winreg.workspace = true

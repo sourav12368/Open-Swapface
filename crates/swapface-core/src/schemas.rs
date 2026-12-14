@@ -400,6 +400,9 @@ pub struct HardwareCapabilities {
     pub cuda_ep: bool,
     pub tensorrt_ep: bool,
     pub directml_ep: bool,
+    /// Apple CoreML (GPU + Neural Engine) on macOS.
+    #[serde(default)]
+    pub coreml_ep: bool,
     pub ffmpeg_path: Option<String>,
     pub ffprobe_path: Option<String>,
     pub nvenc_h264: bool,

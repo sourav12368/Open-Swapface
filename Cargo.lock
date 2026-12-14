@@ -3659,6 +3659,7 @@ dependencies = [
  "serde",
  "serde_json",
  "swapface-core",
+ "swapface-platform",
  "swapface-video",
 ]
 
@@ -3678,10 +3679,10 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "swapface-platform",
  "sysinfo",
  "thiserror 2.0.21",
  "tracing",
- "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3697,9 +3698,18 @@ dependencies = [
  "serde",
  "serde_json",
  "swapface-core",
+ "swapface-platform",
  "swapface-video",
  "tracing",
+]
+
+[[package]]
+name = "swapface-platform"
+version = "0.1.0"
+dependencies = [
+ "tracing",
  "windows-sys 0.59.0",
+ "winreg",
 ]
 
 [[package]]
@@ -3714,9 +3724,9 @@ dependencies = [
  "serde",
  "serde_json",
  "swapface-core",
+ "swapface-platform",
  "thiserror 2.0.21",
  "tracing",
- "winreg",
 ]
 
 [[package]]

@@ -36,11 +36,12 @@ use swapface_core::{
 };
 
 /// Collect full hardware capabilities (ORT execution providers, ffmpeg/ffprobe, NVENC/NVDEC,
-/// and read-only Windows virtual camera registry probe).
+/// and the read-only virtual camera probe).
 pub fn collect_hardware_capabilities(config: &AppConfig) -> HardwareCapabilities {
     let mut cuda_ep = false;
     let tensorrt_ep = false;
     let mut directml_ep = false;
+    let mut coreml_ep = false;
 
     if ensure_ort_initialized(&config.runtime_dir).is_ok() {
         if let Ok(reg) = ModelRegistry::new(config.clone()) {
@@ -51,7 +52,8 @@ pub fn collect_hardware_capabilities(config: &AppConfig) -> HardwareCapabilities
             );
             let ep = mgr.primary_execution_provider();
             cuda_ep = ep == "CUDAExecutionProvider";
-            directml_ep = cfg!(windows) || ep == "DmlExecutionProvider";
+            directml_ep = ep == "DmlExecutionProvider";
+            coreml_ep = ep == "CoreMLExecutionProvider";
         }
     }
 
@@ -66,6 +68,7 @@ pub fn collect_hardware_capabilities(config: &AppConfig) -> HardwareCapabilities
         cuda_ep,
         tensorrt_ep,
         directml_ep,
+        coreml_ep,
         ffmpeg_path: ffmpeg.map(|p| p.to_string_lossy().into_owned()),
         ffprobe_path: ffprobe.map(|p| p.to_string_lossy().into_owned()),
         nvenc_h264,

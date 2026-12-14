@@ -1,6 +1,4 @@
 use std::collections::{HashMap, HashSet};
-use std::ffi::OsStr;
-use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -37,74 +35,41 @@ pub const EVICTION_PRIORITY: &[ModelRole] = &[
     ModelRole::Detector,
 ];
 
-static RUNTIME_DLL_INIT: OnceLock<std::result::Result<(), String>> = OnceLock::new();
 static ORT_ENV: OnceLock<std::result::Result<Environment, String>> = OnceLock::new();
 
-/// Safely register flat `runtime/` directory via `AddDllDirectory` + `PATH` prepend
-/// (NEVER calls process-wide `SetDefaultDllDirectories`, which strips `PATH` and breaks GPU ICDs).
-pub fn prepare_runtime_dlls(runtime_dir: &Path) -> Result<()> {
-    let res = RUNTIME_DLL_INIT.get_or_init(|| {
-        if !runtime_dir.is_dir() {
-            return Err(format!(
-                "Runtime DLL directory does not exist: {}",
-                runtime_dir.display()
-            ));
-        }
-
-        #[cfg(windows)]
-        {
-            let wide: Vec<u16> = OsStr::new(runtime_dir)
-                .encode_wide()
-                .chain(std::iter::once(0))
-                .collect();
-            let cookie = unsafe {
-                windows_sys::Win32::System::LibraryLoader::AddDllDirectory(wide.as_ptr())
-            };
-            if cookie.is_null() {
-                tracing::warn!(
-                    "AddDllDirectory failed for {}; relying on PATH prepend",
-                    runtime_dir.display()
-                );
-            }
-        }
-
-        let current_path = std::env::var_os("PATH").unwrap_or_default();
-        let mut paths: Vec<std::path::PathBuf> = std::env::split_paths(&current_path).collect();
-        let canonical_rt = runtime_dir
-            .canonicalize()
-            .unwrap_or_else(|_| runtime_dir.to_path_buf());
-        let already_present = paths.iter().any(|p| p == runtime_dir || p == &canonical_rt);
-        if !already_present {
-            paths.insert(0, runtime_dir.to_path_buf());
-            if let Ok(joined) = std::env::join_paths(&paths) {
-                // SAFETY: executed once at ORT startup before spawning inference threads.
-                unsafe {
-                    std::env::set_var("PATH", joined);
-                }
-            }
-        }
-        Ok(())
-    });
-
-    match res {
-        Ok(()) => Ok(()),
-        Err(reason) => Err(SwapError::RuntimeLoad {
-            path: runtime_dir.to_path_buf(),
-            reason: reason.clone(),
-        }),
-    }
+/// Which GPU execution providers are tried on this OS, in chain order CUDA → DirectML →
+/// CoreML, before the CPU fallback. TensorRT is layered on top of CUDA separately.
+pub mod gpu_backends {
+    /// NVIDIA CUDA: Windows and Linux (no NVIDIA driver exists for current macOS).
+    pub const USE_CUDA: bool = cfg!(any(target_os = "windows", target_os = "linux"));
+    /// DirectML (any DirectX 12 GPU: AMD, Intel, NVIDIA): Windows only.
+    pub const USE_DIRECTML: bool = cfg!(target_os = "windows");
+    /// CoreML (Apple GPU + Neural Engine): macOS only.
+    pub const USE_COREML: bool = cfg!(target_os = "macos");
 }
 
-/// Initialize the process-global ONNX Runtime `Environment` from `<runtime_dir>/onnxruntime.dll`.
+/// Make the libraries in `runtime_dir` (CUDA, cuDNN, TensorRT, ORT providers) loadable.
+/// Per-OS details live in [`swapface_platform::runtime::prepare_library_search_path`].
+pub fn prepare_runtime_dlls(runtime_dir: &Path) -> Result<()> {
+    swapface_platform::runtime::prepare_library_search_path(runtime_dir).map_err(|reason| {
+        SwapError::RuntimeLoad {
+            path: runtime_dir.to_path_buf(),
+            reason,
+        }
+    })
+}
+
+/// Initialize the process-global ONNX Runtime `Environment` from the platform's library in
+/// `runtime_dir` (`onnxruntime.dll`, `libonnxruntime.so` or `libonnxruntime.dylib`).
 pub fn ensure_ort_initialized(runtime_dir: &Path) -> Result<Environment> {
     prepare_runtime_dlls(runtime_dir)?;
+    let lib_path = swapface_platform::runtime::ort_library_path(runtime_dir);
 
     let res = ORT_ENV.get_or_init(|| {
-        let dll_path = runtime_dir.join("onnxruntime.dll");
-        if !dll_path.is_file() {
-            return Err(format!("Missing onnxruntime.dll at {}", dll_path.display()));
+        if !lib_path.is_file() {
+            return Err(format!("Missing ONNX Runtime library at {}", lib_path.display()));
         }
-        let builder = ort::init_from(&dll_path).map_err(|e| e.to_string())?;
+        let builder = ort::init_from(&lib_path).map_err(|e| e.to_string())?;
         builder
             .with_name("open-swapface")
             .with_telemetry(false)
@@ -115,7 +80,7 @@ pub fn ensure_ort_initialized(runtime_dir: &Path) -> Result<Environment> {
     match res {
         Ok(env) => Ok(env.clone()),
         Err(reason) => Err(SwapError::RuntimeLoad {
-            path: runtime_dir.join("onnxruntime.dll"),
+            path: lib_path,
             reason: reason.clone(),
         }),
     }
@@ -321,11 +286,14 @@ impl VramManager {
         drop(guard);
 
         if ensure_ort_initialized(&self.config.runtime_dir).is_ok() {
-            if ep::CUDA::is_available().unwrap_or(false) {
+            if gpu_backends::USE_CUDA && ep::CUDA::is_available().unwrap_or(false) {
                 return "CUDAExecutionProvider".to_string();
             }
-            if ep::DirectML::is_available().unwrap_or(false) {
+            if gpu_backends::USE_DIRECTML && ep::DirectML::is_available().unwrap_or(false) {
                 return "DmlExecutionProvider".to_string();
+            }
+            if gpu_backends::USE_COREML && ep::CoreML::is_available().unwrap_or(false) {
+                return "CoreMLExecutionProvider".to_string();
             }
         }
         "CPUExecutionProvider".to_string()
@@ -478,6 +446,65 @@ impl VramManager {
             return Ok((sess, "CPUExecutionProvider".to_string()));
         }
 
+        // Per-OS GPU chain (see `gpu_backends`), always ending on CPU:
+        //   Windows: CUDA → CUDA (low memory) → DirectML → CPU
+        //   Linux:   CUDA → CUDA (low memory) → CPU
+        //   macOS:   CoreML → CPU
+        if gpu_backends::USE_CUDA {
+            if let Some(found) = self.try_cuda_sessions(&build_base, model_path, profile, cap_mb)? {
+                return Ok(found);
+            }
+        }
+        if gpu_backends::USE_DIRECTML {
+            let dml = ep::DirectML::default()
+                .with_device_id(0)
+                .build()
+                .error_on_failure();
+            if let Ok(mut builder) = build_base()?.with_execution_providers([dml]) {
+                match builder.commit_from_file(model_path) {
+                    Ok(sess) => return Ok((sess, "DmlExecutionProvider".to_string())),
+                    Err(err) => tracing::warn!(
+                        "DirectML EP failed for {}: {err}; falling back to CPU",
+                        model_path.display()
+                    ),
+                }
+            }
+        }
+        if gpu_backends::USE_COREML {
+            let cache_dir = self.config.models_dir.join(".coreml_cache");
+            let _ = std::fs::create_dir_all(&cache_dir);
+            let coreml = ep::CoreML::default()
+                .with_model_format(ep::coreml::ModelFormat::MLProgram)
+                .with_compute_units(ep::coreml::ComputeUnits::All)
+                .with_model_cache_dir(cache_dir.to_string_lossy())
+                .build()
+                .error_on_failure();
+            if let Ok(mut builder) = build_base()?.with_execution_providers([coreml]) {
+                match builder.commit_from_file(model_path) {
+                    Ok(sess) => return Ok((sess, "CoreMLExecutionProvider".to_string())),
+                    Err(err) => tracing::warn!(
+                        "CoreML EP failed for {}: {err}; falling back to CPU",
+                        model_path.display()
+                    ),
+                }
+            }
+        }
+
+        let mut builder = build_base()?
+            .with_execution_providers([ep::CPU::default().with_arena_allocator(true).build()])?;
+        let sess = builder.commit_from_file(model_path)?;
+        Ok((sess, "CPUExecutionProvider".to_string()))
+    }
+
+    /// CUDA attempts: first with the profile's full memory cap and cuDNN search mode, then a
+    /// conservative low-memory retry. `None` when both fail (the caller moves down the chain).
+    fn try_cuda_sessions(
+        &self,
+        build_base: &dyn Fn() -> Result<ort::session::builder::SessionBuilder>,
+        model_path: &Path,
+        profile: &ProfileConfig,
+        cap_mb: u32,
+    ) -> Result<Option<(Session, String)>> {
         // 1. Primary CUDA EP: device_id=0, kSameAsRequested, gpu_mem_limit=cap_mb*1024*1024,
         //    Heuristic, cudnn_conv_use_max_workspace=0, do_copy_in_default_stream=1.
         let algo = match profile.cudnn_algo {
@@ -497,7 +524,7 @@ impl VramManager {
 
         if let Ok(mut builder) = build_base()?.with_execution_providers([cuda_primary]) {
             match builder.commit_from_file(model_path) {
-                Ok(sess) => return Ok((sess, "CUDAExecutionProvider".to_string())),
+                Ok(sess) => return Ok(Some((sess, "CUDAExecutionProvider".to_string()))),
                 Err(err) => {
                     tracing::warn!(
                         "Primary CUDA EP failed for {}: {err}; trying conservative CUDA",
@@ -521,38 +548,17 @@ impl VramManager {
 
         if let Ok(mut builder) = build_base()?.with_execution_providers([cuda_conservative]) {
             match builder.commit_from_file(model_path) {
-                Ok(sess) => return Ok((sess, "CUDAExecutionProvider".to_string())),
+                Ok(sess) => return Ok(Some((sess, "CUDAExecutionProvider".to_string()))),
                 Err(err) => {
                     tracing::warn!(
-                        "Conservative CUDA EP failed for {}: {err}; trying DirectML",
+                        "Conservative CUDA EP failed for {}: {err}; trying the next backend",
                         model_path.display()
                     );
                 }
             }
         }
 
-        // 3. DirectML fallback.
-        let dml = ep::DirectML::default()
-            .with_device_id(0)
-            .build()
-            .error_on_failure();
-        if let Ok(mut builder) = build_base()?.with_execution_providers([dml]) {
-            match builder.commit_from_file(model_path) {
-                Ok(sess) => return Ok((sess, "DmlExecutionProvider".to_string())),
-                Err(err) => {
-                    tracing::warn!(
-                        "DirectML EP failed for {}: {err}; falling back to CPU",
-                        model_path.display()
-                    );
-                }
-            }
-        }
-
-        // 4. CPU fallback.
-        let mut builder = build_base()?
-            .with_execution_providers([ep::CPU::default().with_arena_allocator(true).build()])?;
-        let sess = builder.commit_from_file(model_path)?;
-        Ok((sess, "CPUExecutionProvider".to_string()))
+        Ok(None)
     }
 
     pub fn load_model(

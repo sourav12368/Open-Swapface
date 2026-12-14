@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
@@ -6,20 +5,9 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-#[cfg(windows)]
-use std::os::windows::process::CommandExt;
-
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
-/// Helper to configure a `Command` so Windows GUI apps never flash a console window.
+/// A `Command` that never flashes a console window when the GUI spawns it.
 pub(crate) fn hidden_command(bin: &Path) -> Command {
-    let mut cmd = Command::new(bin);
-    #[cfg(windows)]
-    {
-        cmd.creation_flags(CREATE_NO_WINDOW);
-    }
-    cmd
+    swapface_platform::tools::hidden_command(bin)
 }
 
 /// Returns `true` if `path` has an MPEG-TS container extension (`.ts`, `.m2ts`, `.mts`).
@@ -373,92 +361,8 @@ pub fn probe_hardware_ffmpeg(ffmpeg: &Path, ffprobe: &Path) -> (bool, bool) {
     (nvenc_ok, nvdec_ok)
 }
 
-/// Read-only Windows registry probe for registered virtual camera DirectShow filters / CLSIDs.
+/// Read-only probe for installed virtual cameras (registry on Windows, sysfs on Linux,
+/// CoreMediaIO plug-ins on macOS).
 pub fn probe_virtual_cameras() -> Vec<String> {
-    #[cfg(not(windows))]
-    {
-        Vec::new()
-    }
-
-    #[cfg(windows)]
-    {
-        use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
-        use winreg::RegKey;
-
-        let mut found = BTreeSet::new();
-
-        const KNOWN_VIRTUAL_TOKENS: &[&str] = &[
-            "obs",
-            "virtual",
-            "nvidia broadcast",
-            "snap camera",
-            "manycam",
-            "splitcam",
-            "xsplit",
-            "droidcam",
-            "iriun",
-            "epoccam",
-            "camo",
-            "ndi",
-            "youcam",
-            "altercam",
-        ];
-
-        let instance_paths = [
-            (
-                HKEY_LOCAL_MACHINE,
-                r"SOFTWARE\Classes\CLSID\{860BB310-5D01-11d0-BD3B-00A0C911CE86}\Instance",
-            ),
-            (
-                HKEY_LOCAL_MACHINE,
-                r"SOFTWARE\WOW6432Node\Classes\CLSID\{860BB310-5D01-11d0-BD3B-00A0C911CE86}\Instance",
-            ),
-            (
-                HKEY_CURRENT_USER,
-                r"Software\Classes\CLSID\{860BB310-5D01-11d0-BD3B-00A0C911CE86}\Instance",
-            ),
-        ];
-
-        for (hive, subkey_path) in instance_paths {
-            let root = RegKey::predef(hive);
-            if let Ok(inst_key) = root.open_subkey_with_flags(subkey_path, KEY_READ) {
-                for name in inst_key.enum_keys().flatten() {
-                    if let Ok(dev_key) = inst_key.open_subkey_with_flags(&name, KEY_READ) {
-                        if let Ok(friendly) = dev_key.get_value::<String, _>("FriendlyName") {
-                            let lower = friendly.to_ascii_lowercase();
-                            if KNOWN_VIRTUAL_TOKENS.iter().any(|tok| lower.contains(tok)) {
-                                found.insert(friendly.trim().to_string());
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Direct CLSID checks for OBS Virtual Camera / OBS-Camera COM registrations
-        let clsid_checks = [
-            (
-                r"SOFTWARE\Classes\CLSID\{A3FCE0F5-3493-419F-958A-ABA1250EC20B}",
-                "OBS Virtual Camera",
-            ),
-            (
-                r"SOFTWARE\Classes\CLSID\{27B05C2D-93DC-474A-A5DA-9BBA34857380}",
-                "OBS-Camera",
-            ),
-        ];
-        let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
-        for (clsid_path, fallback_label) in clsid_checks {
-            if let Ok(k) = hklm.open_subkey_with_flags(clsid_path, KEY_READ) {
-                let label = k
-                    .get_value::<String, _>("")
-                    .ok()
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or_else(|| fallback_label.to_string());
-                found.insert(label);
-            }
-        }
-
-        found.into_iter().collect()
-    }
+    swapface_platform::cameras::probe_virtual_cameras()
 }

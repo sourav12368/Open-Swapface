@@ -161,8 +161,10 @@ impl AppConfig {
 
         let outputs_dir = env_path("OPEN_SWAPFACE_OUTPUTS_DIR")
             .unwrap_or_else(|| repo_root.join("outputs"));
-        let runtime_dir = env_path("OPEN_SWAPFACE_RUNTIME_DIR")
-            .unwrap_or_else(|| repo_root.join("runtime"));
+        // `runtime/<platform-tag>/` (e.g. `runtime/linux-x64/`) or the legacy flat `runtime/`.
+        let runtime_dir = env_path("OPEN_SWAPFACE_RUNTIME_DIR").unwrap_or_else(|| {
+            swapface_platform::runtime::resolve_runtime_dir(&repo_root.join("runtime"))
+        });
 
         let hard_vram_cap_mb = std::env::var("OPEN_SWAPFACE_VRAM_CAP_MB")
             .ok()
@@ -196,22 +198,15 @@ impl AppConfig {
         }
     }
 
-    /// Resolve `ffmpeg` executable path (`OPEN_SWAPFACE_FFMPEG` -> `scripts/ffmpeg/bin/ffmpeg.exe` -> `PATH`).
+    /// Resolve `ffmpeg` (`OPEN_SWAPFACE_FFMPEG` → bundled `scripts/ffmpeg/…` → `PATH`; see
+    /// [`swapface_platform::tools::find_tool`]).
     pub fn find_ffmpeg(&self) -> Option<PathBuf> {
-        find_tool_binary(
-            "OPEN_SWAPFACE_FFMPEG",
-            &self.repo_root,
-            &["ffmpeg.exe", "ffmpeg"],
-        )
+        swapface_platform::tools::find_tool("OPEN_SWAPFACE_FFMPEG", &self.repo_root, "ffmpeg")
     }
 
-    /// Resolve `ffprobe` executable path (`OPEN_SWAPFACE_FFPROBE` -> `scripts/ffmpeg/bin/ffprobe.exe` -> `PATH`).
+    /// Resolve `ffprobe` (`OPEN_SWAPFACE_FFPROBE` → bundled `scripts/ffmpeg/…` → `PATH`).
     pub fn find_ffprobe(&self) -> Option<PathBuf> {
-        find_tool_binary(
-            "OPEN_SWAPFACE_FFPROBE",
-            &self.repo_root,
-            &["ffprobe.exe", "ffprobe"],
-        )
+        swapface_platform::tools::find_tool("OPEN_SWAPFACE_FFPROBE", &self.repo_root, "ffprobe")
     }
 
     /// Active `ProfileConfig` for `self.default_profile`.
@@ -276,30 +271,4 @@ fn env_path(var_name: &str) -> Option<PathBuf> {
     Some(p.canonicalize().unwrap_or(p))
 }
 
-fn find_tool_binary(env_var: &str, repo_root: &Path, names: &[&str]) -> Option<PathBuf> {
-    if let Some(p) = env_path(env_var) {
-        if p.is_file() {
-            return Some(p);
-        }
-    }
 
-    let portable_dir = repo_root.join("scripts").join("ffmpeg").join("bin");
-    for name in names {
-        let candidate = portable_dir.join(name);
-        if candidate.is_file() {
-            return Some(candidate);
-        }
-    }
-
-    if let Some(path_var) = std::env::var_os("PATH") {
-        for dir in std::env::split_paths(&path_var) {
-            for name in names {
-                let candidate = dir.join(name);
-                if candidate.is_file() {
-                    return Some(candidate);
-                }
-            }
-        }
-    }
-    None
-}

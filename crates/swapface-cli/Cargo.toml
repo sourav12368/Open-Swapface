@@ -1,0 +1,18 @@
+[package]
+name = "swapface-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "swapface-cli"
+path = "src/main.rs"
+
+[dependencies]
+swapface-core = { path = "../swapface-core" }
+swapface-video = { path = "../swapface-video" }
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+image.workspace = true

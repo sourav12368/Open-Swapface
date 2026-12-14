@@ -1,0 +1,23 @@
+[package]
+name = "swapface-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "open-swapface"
+path = "src/main.rs"
+
+[dependencies]
+swapface-core = { path = "../swapface-core" }
+swapface-video = { path = "../swapface-video" }
+anyhow.workspace = true
+crossbeam-channel.workspace = true
+eframe.workspace = true
+egui.workspace = true
+image.workspace = true
+rfd.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+windows-sys.workspace = true

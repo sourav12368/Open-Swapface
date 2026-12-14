@@ -1,0 +1,56 @@
+# Python virtual environments & caches
+backend/.venv/
+.venv/
+**/__pycache__/
+**/*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node.js & build outputs
+**/node_modules/
+frontend/dist/
+electron/dist/
+*.tsbuildinfo
+
+# User-supplied ONNX checkpoints, FP16/TRT caches & outputs
+models/checkpoints/*.onnx
+models/checkpoints/*.engine
+models/checkpoints/*.trt
+models/checkpoints/*.pth
+models/checkpoints/*.pt
+models/checkpoints/*.safetensors
+models/checkpoints/*.bin
+*.engine
+*.fp16_cache/
+models/.fp16_cache/
+models/.fp16_variants.json
+*.fp16_variants.json
+models/.trt_cache/
+outputs/
+
+# Portable FFmpeg binaries downloaded by scripts/install_ffmpeg.ps1
+scripts/ffmpeg/
+
+# Logs, temporary artifacts, and local env overrides
+*.log
+*.tmp
+.env
+.env.local
+dist-electron/
+out/
+release/
+
+# Rust build artifacts
+target/
+**/*.rs.bk
+
+# Staged offline ONNX Runtime + CUDA/cuDNN DLLs
+runtime/*.dll
+
+# Independent judge evaluation artifacts
+benchmarks/judge_artifacts/
+
+# Local Claude Code MCP wiring (Craft Anything)
+.mcp.json

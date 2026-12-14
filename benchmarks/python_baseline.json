@@ -1,0 +1,1079 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-08T01:43:24Z",
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "driver_version": "621.47",
+    "compute_capability": "8.6",
+    "vram_total_mb": 4096.0,
+    "vram_used_mb": 143.0,
+    "vram_free_mb": 3953.0,
+    "vram_budget_mb": 3072,
+    "gpu_util_pct": 0.0,
+    "temp_c": 76.0,
+    "power_watts": 31.07,
+    "power_limit_watts": 75.0,
+    "pstate": "P0"
+  },
+  "profile": "balanced",
+  "steady_frame_window": "frames[10..120]",
+  "canonical_model_set": [
+    "scrfd_2.5g.fp16",
+    "hyperswap_1a_256",
+    "bisenet_resnet_34.fp16",
+    "xseg_3.fp16",
+    "fan_68_5",
+    "gfpgan_1.4 (default_hyperreal only)"
+  ],
+  "runs": [
+    {
+      "case": "bench_720p_mp4",
+      "mode": "default_hyperreal",
+      "landmarker": "fan_68_5",
+      "input_file": "bench_720p.mp4",
+      "input_probe": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "total_frames": 120,
+        "duration_s": 4.0,
+        "codec_name": "h264",
+        "has_audio": true,
+        "rotation": 0,
+        "is_interlaced": false
+      },
+      "profile": "balanced",
+      "params": {
+        "swap_mode": "full_swap",
+        "restoration_enabled": true,
+        "include_hair": true,
+        "color_transfer_mode": "spatial_lab",
+        "mask_mode": "fused",
+        "blend_mode": "laplacian"
+      },
+      "cold_load_ms": 4201.0,
+      "cold_model_load_sum_ms": 1775.74,
+      "analyze_source_ms": 1183.45,
+      "first_frame_process_ms": 3017.55,
+      "wall_ms": 90554.64,
+      "steady_fps": 1.371,
+      "mean_frame_ms": 726.06,
+      "p95_frame_ms": 757.09,
+      "process_only_mean_ms": 707.99,
+      "baseline_vram_mb": 143.0,
+      "peak_vram_mb": 2965.8,
+      "peak_tracked_vram_mb": 2965.8,
+      "decoded_frames": 120,
+      "output_frames": 121,
+      "output_duration_s": 4.0213,
+      "has_audio": true,
+      "output_details": {
+        "file_size_bytes": 2961090,
+        "width": 1280,
+        "height": 720,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "has_audio": true,
+        "nb_frames_meta": 120,
+        "nb_read_packets": 120,
+        "output_frames": 121,
+        "output_duration_s": 4.0213,
+        "start_time_s": 0.1,
+        "probe_video_info": {
+          "width": 1280,
+          "height": 720,
+          "fps": 30.0,
+          "total_frames": 120,
+          "duration_s": 4.0,
+          "codec_name": "h264",
+          "has_audio": true,
+          "rotation": 0,
+          "is_interlaced": false
+        }
+      },
+      "models_loaded_events": [
+        {
+          "model_id": "scrfd_2.5g_fp16",
+          "role": "detector",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 294.64,
+          "evicted": []
+        },
+        {
+          "model_id": "arcface_w600k_r50_fp16",
+          "role": "recognizer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 142.12,
+          "evicted": []
+        },
+        {
+          "model_id": "hyperswap_1a_256",
+          "role": "swapper",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 498.57,
+          "evicted": []
+        },
+        {
+          "model_id": "bisenet_resnet_34_fp16",
+          "role": "parser",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 92.45,
+          "evicted": []
+        },
+        {
+          "model_id": "xseg_3_fp16",
+          "role": "occlusion",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 249.28,
+          "evicted": []
+        },
+        {
+          "model_id": "fan_68_5",
+          "role": "landmarker",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 5.07,
+          "evicted": []
+        },
+        {
+          "model_id": "gfpgan_1.4",
+          "role": "restorer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 493.61,
+          "evicted": []
+        }
+      ],
+      "loaded_models_at_end": [
+        "scrfd_2.5g_fp16",
+        "hyperswap_1a_256",
+        "bisenet_resnet_34_fp16",
+        "xseg_3_fp16",
+        "fan_68_5",
+        "gfpgan_1.4"
+      ],
+      "eviction_count": 0,
+      "progress_observations": {
+        "max_running_progress_pct": 99.9,
+        "final_progress_pct": 100.0,
+        "finalizing_gap_ms": 192.06,
+        "job_reported_total_items": 120,
+        "job_reported_processed_items": 120,
+        "job_reported_fps": 1.33
+      }
+    },
+    {
+      "case": "bench_720p_mp4",
+      "mode": "fast",
+      "landmarker": "fan_68_5",
+      "input_file": "bench_720p.mp4",
+      "input_probe": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "total_frames": 120,
+        "duration_s": 4.0,
+        "codec_name": "h264",
+        "has_audio": true,
+        "rotation": 0,
+        "is_interlaced": false
+      },
+      "profile": "balanced",
+      "params": {
+        "swap_mode": "full_swap",
+        "restoration_enabled": false,
+        "include_hair": true,
+        "color_transfer_mode": "spatial_lab",
+        "mask_mode": "fused",
+        "blend_mode": "laplacian"
+      },
+      "cold_load_ms": 2390.02,
+      "cold_model_load_sum_ms": 1044.86,
+      "analyze_source_ms": 533.3,
+      "first_frame_process_ms": 1856.72,
+      "wall_ms": 57292.37,
+      "steady_fps": 2.188,
+      "mean_frame_ms": 453.33,
+      "p95_frame_ms": 495.26,
+      "process_only_mean_ms": 435.1,
+      "baseline_vram_mb": 251.5,
+      "peak_vram_mb": 1688.4,
+      "peak_tracked_vram_mb": 1419.0,
+      "decoded_frames": 120,
+      "output_frames": 121,
+      "output_duration_s": 4.0213,
+      "has_audio": true,
+      "output_details": {
+        "file_size_bytes": 2873433,
+        "width": 1280,
+        "height": 720,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "has_audio": true,
+        "nb_frames_meta": 120,
+        "nb_read_packets": 120,
+        "output_frames": 121,
+        "output_duration_s": 4.0213,
+        "start_time_s": 0.1,
+        "probe_video_info": {
+          "width": 1280,
+          "height": 720,
+          "fps": 30.0,
+          "total_frames": 120,
+          "duration_s": 4.0,
+          "codec_name": "h264",
+          "has_audio": true,
+          "rotation": 0,
+          "is_interlaced": false
+        }
+      },
+      "models_loaded_events": [
+        {
+          "model_id": "scrfd_2.5g_fp16",
+          "role": "detector",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 45.13,
+          "evicted": []
+        },
+        {
+          "model_id": "arcface_w600k_r50_fp16",
+          "role": "recognizer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 138.23,
+          "evicted": []
+        },
+        {
+          "model_id": "hyperswap_1a_256",
+          "role": "swapper",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 498.86,
+          "evicted": []
+        },
+        {
+          "model_id": "bisenet_resnet_34_fp16",
+          "role": "parser",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 94.81,
+          "evicted": []
+        },
+        {
+          "model_id": "xseg_3_fp16",
+          "role": "occlusion",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 262.67,
+          "evicted": []
+        },
+        {
+          "model_id": "fan_68_5",
+          "role": "landmarker",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 5.16,
+          "evicted": []
+        }
+      ],
+      "loaded_models_at_end": [
+        "scrfd_2.5g_fp16",
+        "arcface_w600k_r50_fp16",
+        "hyperswap_1a_256",
+        "bisenet_resnet_34_fp16",
+        "xseg_3_fp16",
+        "fan_68_5"
+      ],
+      "eviction_count": 0,
+      "progress_observations": {
+        "max_running_progress_pct": 99.9,
+        "final_progress_pct": 100.0,
+        "finalizing_gap_ms": 212.37,
+        "job_reported_total_items": 120,
+        "job_reported_processed_items": 120,
+        "job_reported_fps": 2.1
+      }
+    },
+    {
+      "case": "bench_720p_offset_ts",
+      "mode": "default_hyperreal",
+      "landmarker": "fan_68_5",
+      "input_file": "bench_720p_offset.ts",
+      "input_probe": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "total_frames": 120,
+        "duration_s": 4.0,
+        "codec_name": "h264",
+        "has_audio": true,
+        "rotation": 0,
+        "is_interlaced": false
+      },
+      "profile": "balanced",
+      "params": {
+        "swap_mode": "full_swap",
+        "restoration_enabled": true,
+        "include_hair": true,
+        "color_transfer_mode": "spatial_lab",
+        "mask_mode": "fused",
+        "blend_mode": "laplacian"
+      },
+      "cold_load_ms": 3252.94,
+      "cold_model_load_sum_ms": 1528.7,
+      "analyze_source_ms": 508.18,
+      "first_frame_process_ms": 2744.76,
+      "wall_ms": 96799.26,
+      "steady_fps": 1.271,
+      "mean_frame_ms": 782.46,
+      "p95_frame_ms": 950.95,
+      "process_only_mean_ms": 763.91,
+      "baseline_vram_mb": 251.5,
+      "peak_vram_mb": 2965.8,
+      "peak_tracked_vram_mb": 2318.0,
+      "decoded_frames": 120,
+      "output_frames": 120,
+      "output_duration_s": 4.0,
+      "has_audio": true,
+      "output_details": {
+        "file_size_bytes": 3010444,
+        "width": 1280,
+        "height": 720,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "has_audio": true,
+        "nb_frames_meta": null,
+        "nb_read_packets": 120,
+        "output_frames": 120,
+        "output_duration_s": 4.0,
+        "start_time_s": 1.5,
+        "probe_video_info": {
+          "width": 1280,
+          "height": 720,
+          "fps": 30.0,
+          "total_frames": 120,
+          "duration_s": 4.0,
+          "codec_name": "h264",
+          "has_audio": true,
+          "rotation": 0,
+          "is_interlaced": false
+        }
+      },
+      "models_loaded_events": [
+        {
+          "model_id": "scrfd_2.5g_fp16",
+          "role": "detector",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 40.56,
+          "evicted": []
+        },
+        {
+          "model_id": "arcface_w600k_r50_fp16",
+          "role": "recognizer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 136.5,
+          "evicted": []
+        },
+        {
+          "model_id": "hyperswap_1a_256",
+          "role": "swapper",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 496.37,
+          "evicted": []
+        },
+        {
+          "model_id": "bisenet_resnet_34_fp16",
+          "role": "parser",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 95.66,
+          "evicted": []
+        },
+        {
+          "model_id": "xseg_3_fp16",
+          "role": "occlusion",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 266.79,
+          "evicted": []
+        },
+        {
+          "model_id": "fan_68_5",
+          "role": "landmarker",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 5.7,
+          "evicted": []
+        },
+        {
+          "model_id": "gfpgan_1.4",
+          "role": "restorer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 487.12,
+          "evicted": []
+        }
+      ],
+      "loaded_models_at_end": [
+        "scrfd_2.5g_fp16",
+        "hyperswap_1a_256",
+        "bisenet_resnet_34_fp16",
+        "xseg_3_fp16",
+        "fan_68_5",
+        "gfpgan_1.4"
+      ],
+      "eviction_count": 0,
+      "progress_observations": {
+        "max_running_progress_pct": 99.9,
+        "final_progress_pct": 100.0,
+        "finalizing_gap_ms": 295.71,
+        "job_reported_total_items": 120,
+        "job_reported_processed_items": 120,
+        "job_reported_fps": 1.24
+      }
+    },
+    {
+      "case": "bench_720p_offset_ts",
+      "mode": "fast",
+      "landmarker": "fan_68_5",
+      "input_file": "bench_720p_offset.ts",
+      "input_probe": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "total_frames": 120,
+        "duration_s": 4.0,
+        "codec_name": "h264",
+        "has_audio": true,
+        "rotation": 0,
+        "is_interlaced": false
+      },
+      "profile": "balanced",
+      "params": {
+        "swap_mode": "full_swap",
+        "restoration_enabled": false,
+        "include_hair": true,
+        "color_transfer_mode": "spatial_lab",
+        "mask_mode": "fused",
+        "blend_mode": "laplacian"
+      },
+      "cold_load_ms": 2772.93,
+      "cold_model_load_sum_ms": 1198.92,
+      "analyze_source_ms": 594.51,
+      "first_frame_process_ms": 2178.42,
+      "wall_ms": 63037.67,
+      "steady_fps": 1.991,
+      "mean_frame_ms": 498.41,
+      "p95_frame_ms": 639.41,
+      "process_only_mean_ms": 479.38,
+      "baseline_vram_mb": 251.5,
+      "peak_vram_mb": 1688.4,
+      "peak_tracked_vram_mb": 1419.0,
+      "decoded_frames": 120,
+      "output_frames": 120,
+      "output_duration_s": 4.0,
+      "has_audio": true,
+      "output_details": {
+        "file_size_bytes": 2893132,
+        "width": 1280,
+        "height": 720,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "has_audio": true,
+        "nb_frames_meta": null,
+        "nb_read_packets": 120,
+        "output_frames": 120,
+        "output_duration_s": 4.0,
+        "start_time_s": 1.5,
+        "probe_video_info": {
+          "width": 1280,
+          "height": 720,
+          "fps": 30.0,
+          "total_frames": 120,
+          "duration_s": 4.0,
+          "codec_name": "h264",
+          "has_audio": true,
+          "rotation": 0,
+          "is_interlaced": false
+        }
+      },
+      "models_loaded_events": [
+        {
+          "model_id": "scrfd_2.5g_fp16",
+          "role": "detector",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 48.84,
+          "evicted": []
+        },
+        {
+          "model_id": "arcface_w600k_r50_fp16",
+          "role": "recognizer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 148.74,
+          "evicted": []
+        },
+        {
+          "model_id": "hyperswap_1a_256",
+          "role": "swapper",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 584.17,
+          "evicted": []
+        },
+        {
+          "model_id": "bisenet_resnet_34_fp16",
+          "role": "parser",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 105.93,
+          "evicted": []
+        },
+        {
+          "model_id": "xseg_3_fp16",
+          "role": "occlusion",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 304.81,
+          "evicted": []
+        },
+        {
+          "model_id": "fan_68_5",
+          "role": "landmarker",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 6.43,
+          "evicted": []
+        }
+      ],
+      "loaded_models_at_end": [
+        "scrfd_2.5g_fp16",
+        "arcface_w600k_r50_fp16",
+        "hyperswap_1a_256",
+        "bisenet_resnet_34_fp16",
+        "xseg_3_fp16",
+        "fan_68_5"
+      ],
+      "eviction_count": 0,
+      "progress_observations": {
+        "max_running_progress_pct": 99.9,
+        "final_progress_pct": 100.0,
+        "finalizing_gap_ms": 243.44,
+        "job_reported_total_items": 120,
+        "job_reported_processed_items": 120,
+        "job_reported_fps": 1.91
+      }
+    }
+  ],
+  "unmodified_default_2dfan4_runs": [
+    {
+      "case": "bench_720p_mp4",
+      "mode": "default_hyperreal",
+      "input_file": "bench_720p.mp4",
+      "input_probe": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "total_frames": 120,
+        "duration_s": 4.0,
+        "codec_name": "h264",
+        "has_audio": true,
+        "rotation": 0,
+        "is_interlaced": false
+      },
+      "profile": "balanced",
+      "params": {
+        "swap_mode": "full_swap",
+        "restoration_enabled": true,
+        "include_hair": true,
+        "color_transfer_mode": "spatial_lab",
+        "mask_mode": "fused",
+        "blend_mode": "laplacian"
+      },
+      "cold_load_ms": 6466.48,
+      "cold_model_load_sum_ms": 2943.19,
+      "analyze_source_ms": 1220.74,
+      "first_frame_process_ms": 5245.74,
+      "wall_ms": 229437.22,
+      "steady_fps": 0.514,
+      "mean_frame_ms": 1925.03,
+      "p95_frame_ms": 3911.65,
+      "process_only_mean_ms": 1879.09,
+      "baseline_vram_mb": 143.0,
+      "peak_vram_mb": 3177.8,
+      "peak_tracked_vram_mb": 3177.8,
+      "decoded_frames": 120,
+      "output_frames": 121,
+      "output_duration_s": 4.0213,
+      "has_audio": true,
+      "output_details": {
+        "file_size_bytes": 2917748,
+        "width": 1280,
+        "height": 720,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "has_audio": true,
+        "nb_frames_meta": 120,
+        "nb_read_packets": 120,
+        "output_frames": 121,
+        "output_duration_s": 4.0213,
+        "start_time_s": 0.1,
+        "probe_video_info": {
+          "width": 1280,
+          "height": 720,
+          "fps": 30.0,
+          "total_frames": 120,
+          "duration_s": 4.0,
+          "codec_name": "h264",
+          "has_audio": true,
+          "rotation": 0,
+          "is_interlaced": false
+        }
+      },
+      "models_loaded_events": [
+        {
+          "model_id": "scrfd_2.5g_fp16",
+          "role": "detector",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 318.92,
+          "evicted": []
+        },
+        {
+          "model_id": "arcface_w600k_r50_fp16",
+          "role": "recognizer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 144.97,
+          "evicted": []
+        },
+        {
+          "model_id": "hyperswap_1a_256",
+          "role": "swapper",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 722.47,
+          "evicted": []
+        },
+        {
+          "model_id": "bisenet_resnet_34_fp16",
+          "role": "parser",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 116.47,
+          "evicted": []
+        },
+        {
+          "model_id": "xseg_3_fp16",
+          "role": "occlusion",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 313.58,
+          "evicted": []
+        },
+        {
+          "model_id": "2dfan4",
+          "role": "landmarker",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 361.27,
+          "evicted": []
+        },
+        {
+          "model_id": "gfpgan_1.4",
+          "role": "restorer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 965.51,
+          "evicted": []
+        }
+      ],
+      "loaded_models_at_end": [
+        "scrfd_2.5g_fp16",
+        "hyperswap_1a_256",
+        "bisenet_resnet_34_fp16",
+        "xseg_3_fp16",
+        "2dfan4",
+        "gfpgan_1.4"
+      ],
+      "eviction_count": 0,
+      "progress_observations": {
+        "max_running_progress_pct": 99.9,
+        "final_progress_pct": 100.0,
+        "finalizing_gap_ms": 402.37,
+        "job_reported_total_items": 120,
+        "job_reported_processed_items": 120,
+        "job_reported_fps": 0.52
+      }
+    },
+    {
+      "case": "bench_720p_mp4",
+      "mode": "fast",
+      "input_file": "bench_720p.mp4",
+      "input_probe": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "total_frames": 120,
+        "duration_s": 4.0,
+        "codec_name": "h264",
+        "has_audio": true,
+        "rotation": 0,
+        "is_interlaced": false
+      },
+      "profile": "balanced",
+      "params": {
+        "swap_mode": "full_swap",
+        "restoration_enabled": false,
+        "include_hair": true,
+        "color_transfer_mode": "spatial_lab",
+        "mask_mode": "fused",
+        "blend_mode": "laplacian"
+      },
+      "cold_load_ms": 8812.08,
+      "cold_model_load_sum_ms": 3352.28,
+      "analyze_source_ms": 2098.63,
+      "first_frame_process_ms": 6713.45,
+      "wall_ms": 87306.66,
+      "steady_fps": 1.6,
+      "mean_frame_ms": 623.06,
+      "p95_frame_ms": 830.84,
+      "process_only_mean_ms": 599.15,
+      "baseline_vram_mb": 269.5,
+      "peak_vram_mb": 1906.4,
+      "peak_tracked_vram_mb": 1644.0,
+      "decoded_frames": 120,
+      "output_frames": 121,
+      "output_duration_s": 4.0213,
+      "has_audio": true,
+      "output_details": {
+        "file_size_bytes": 2822848,
+        "width": 1280,
+        "height": 720,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "has_audio": true,
+        "nb_frames_meta": 120,
+        "nb_read_packets": 120,
+        "output_frames": 121,
+        "output_duration_s": 4.0213,
+        "start_time_s": 0.1,
+        "probe_video_info": {
+          "width": 1280,
+          "height": 720,
+          "fps": 30.0,
+          "total_frames": 120,
+          "duration_s": 4.0,
+          "codec_name": "h264",
+          "has_audio": true,
+          "rotation": 0,
+          "is_interlaced": false
+        }
+      },
+      "models_loaded_events": [
+        {
+          "model_id": "scrfd_2.5g_fp16",
+          "role": "detector",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 134.88,
+          "evicted": []
+        },
+        {
+          "model_id": "arcface_w600k_r50_fp16",
+          "role": "recognizer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 349.15,
+          "evicted": []
+        },
+        {
+          "model_id": "hyperswap_1a_256",
+          "role": "swapper",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 1216.53,
+          "evicted": []
+        },
+        {
+          "model_id": "bisenet_resnet_34_fp16",
+          "role": "parser",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 230.39,
+          "evicted": []
+        },
+        {
+          "model_id": "xseg_3_fp16",
+          "role": "occlusion",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 636.12,
+          "evicted": []
+        },
+        {
+          "model_id": "2dfan4",
+          "role": "landmarker",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 785.21,
+          "evicted": []
+        }
+      ],
+      "loaded_models_at_end": [
+        "scrfd_2.5g_fp16",
+        "arcface_w600k_r50_fp16",
+        "hyperswap_1a_256",
+        "bisenet_resnet_34_fp16",
+        "xseg_3_fp16",
+        "2dfan4"
+      ],
+      "eviction_count": 0,
+      "progress_observations": {
+        "max_running_progress_pct": 99.9,
+        "final_progress_pct": 100.0,
+        "finalizing_gap_ms": 228.42,
+        "job_reported_total_items": 120,
+        "job_reported_processed_items": 120,
+        "job_reported_fps": 1.38
+      }
+    },
+    {
+      "case": "bench_720p_offset_ts",
+      "mode": "default_hyperreal",
+      "input_file": "bench_720p_offset.ts",
+      "input_probe": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "total_frames": 120,
+        "duration_s": 4.0,
+        "codec_name": "h264",
+        "has_audio": true,
+        "rotation": 0,
+        "is_interlaced": false
+      },
+      "profile": "balanced",
+      "params": {
+        "swap_mode": "full_swap",
+        "restoration_enabled": true,
+        "include_hair": true,
+        "color_transfer_mode": "spatial_lab",
+        "mask_mode": "fused",
+        "blend_mode": "laplacian"
+      },
+      "cold_load_ms": 5401.41,
+      "cold_model_load_sum_ms": 2527.61,
+      "analyze_source_ms": 773.21,
+      "first_frame_process_ms": 4628.21,
+      "wall_ms": 110481.87,
+      "steady_fps": 1.142,
+      "mean_frame_ms": 871.41,
+      "p95_frame_ms": 972.2,
+      "process_only_mean_ms": 851.64,
+      "baseline_vram_mb": 269.5,
+      "peak_vram_mb": 3183.8,
+      "peak_tracked_vram_mb": 2543.0,
+      "decoded_frames": 120,
+      "output_frames": 120,
+      "output_duration_s": 4.0,
+      "has_audio": true,
+      "output_details": {
+        "file_size_bytes": 2944456,
+        "width": 1280,
+        "height": 720,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "has_audio": true,
+        "nb_frames_meta": null,
+        "nb_read_packets": 120,
+        "output_frames": 120,
+        "output_duration_s": 4.0,
+        "start_time_s": 1.5,
+        "probe_video_info": {
+          "width": 1280,
+          "height": 720,
+          "fps": 30.0,
+          "total_frames": 120,
+          "duration_s": 4.0,
+          "codec_name": "h264",
+          "has_audio": true,
+          "rotation": 0,
+          "is_interlaced": false
+        }
+      },
+      "models_loaded_events": [
+        {
+          "model_id": "scrfd_2.5g_fp16",
+          "role": "detector",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 52.54,
+          "evicted": []
+        },
+        {
+          "model_id": "arcface_w600k_r50_fp16",
+          "role": "recognizer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 165.7,
+          "evicted": []
+        },
+        {
+          "model_id": "hyperswap_1a_256",
+          "role": "swapper",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 698.78,
+          "evicted": []
+        },
+        {
+          "model_id": "bisenet_resnet_34_fp16",
+          "role": "parser",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 158.35,
+          "evicted": []
+        },
+        {
+          "model_id": "xseg_3_fp16",
+          "role": "occlusion",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 428.51,
+          "evicted": []
+        },
+        {
+          "model_id": "2dfan4",
+          "role": "landmarker",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 417.44,
+          "evicted": []
+        },
+        {
+          "model_id": "gfpgan_1.4",
+          "role": "restorer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 606.29,
+          "evicted": []
+        }
+      ],
+      "loaded_models_at_end": [
+        "scrfd_2.5g_fp16",
+        "hyperswap_1a_256",
+        "bisenet_resnet_34_fp16",
+        "xseg_3_fp16",
+        "2dfan4",
+        "gfpgan_1.4"
+      ],
+      "eviction_count": 0,
+      "progress_observations": {
+        "max_running_progress_pct": 99.9,
+        "final_progress_pct": 100.0,
+        "finalizing_gap_ms": 212.2,
+        "job_reported_total_items": 120,
+        "job_reported_processed_items": 120,
+        "job_reported_fps": 1.09
+      }
+    },
+    {
+      "case": "bench_720p_offset_ts",
+      "mode": "fast",
+      "input_file": "bench_720p_offset.ts",
+      "input_probe": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30.0,
+        "total_frames": 120,
+        "duration_s": 4.0,
+        "codec_name": "h264",
+        "has_audio": true,
+        "rotation": 0,
+        "is_interlaced": false
+      },
+      "profile": "balanced",
+      "params": {
+        "swap_mode": "full_swap",
+        "restoration_enabled": false,
+        "include_hair": true,
+        "color_transfer_mode": "spatial_lab",
+        "mask_mode": "fused",
+        "blend_mode": "laplacian"
+      },
+      "cold_load_ms": 3160.92,
+      "cold_model_load_sum_ms": 1351.29,
+      "analyze_source_ms": 523.11,
+      "first_frame_process_ms": 2637.81,
+      "wall_ms": 61068.28,
+      "steady_fps": 2.071,
+      "mean_frame_ms": 479.33,
+      "p95_frame_ms": 504.48,
+      "process_only_mean_ms": 462.35,
+      "baseline_vram_mb": 269.5,
+      "peak_vram_mb": 1906.4,
+      "peak_tracked_vram_mb": 1644.0,
+      "decoded_frames": 120,
+      "output_frames": 120,
+      "output_duration_s": 4.0,
+      "has_audio": true,
+      "output_details": {
+        "file_size_bytes": 2817744,
+        "width": 1280,
+        "height": 720,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "has_audio": true,
+        "nb_frames_meta": null,
+        "nb_read_packets": 120,
+        "output_frames": 120,
+        "output_duration_s": 4.0,
+        "start_time_s": 1.5,
+        "probe_video_info": {
+          "width": 1280,
+          "height": 720,
+          "fps": 30.0,
+          "total_frames": 120,
+          "duration_s": 4.0,
+          "codec_name": "h264",
+          "has_audio": true,
+          "rotation": 0,
+          "is_interlaced": false
+        }
+      },
+      "models_loaded_events": [
+        {
+          "model_id": "scrfd_2.5g_fp16",
+          "role": "detector",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 41.63,
+          "evicted": []
+        },
+        {
+          "model_id": "arcface_w600k_r50_fp16",
+          "role": "recognizer",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 138.2,
+          "evicted": []
+        },
+        {
+          "model_id": "hyperswap_1a_256",
+          "role": "swapper",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 510.26,
+          "evicted": []
+        },
+        {
+          "model_id": "bisenet_resnet_34_fp16",
+          "role": "parser",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 96.11,
+          "evicted": []
+        },
+        {
+          "model_id": "xseg_3_fp16",
+          "role": "occlusion",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 265.98,
+          "evicted": []
+        },
+        {
+          "model_id": "2dfan4",
+          "role": "landmarker",
+          "provider": "CUDAExecutionProvider",
+          "load_ms": 299.11,
+          "evicted": []
+        }
+      ],
+      "loaded_models_at_end": [
+        "scrfd_2.5g_fp16",
+        "arcface_w600k_r50_fp16",
+        "hyperswap_1a_256",
+        "bisenet_resnet_34_fp16",
+        "xseg_3_fp16",
+        "2dfan4"
+      ],
+      "eviction_count": 0,
+      "progress_observations": {
+        "max_running_progress_pct": 99.9,
+        "final_progress_pct": 100.0,
+        "finalizing_gap_ms": 190.12,
+        "job_reported_total_items": 120,
+        "job_reported_processed_items": 120,
+        "job_reported_fps": 1.97
+      }
+    }
+  ],
+  "observations": {
+    "ts_start_time_input_s": 11.4,
+    "ts_output_frame_parity": "bench_720p_offset.ts decoded=120, output_frames=120, output_duration_s=4.0, has_audio=True (start_time_s=1.5s)",
+    "mp4_output_frame_parity_anomaly": "bench_720p.mp4 decoded=120, nb_frames_meta=120, nb_read_packets=120, but ffmpeg raw decode of muxed output returned 121 frames (duration 4.0213s, video start_time 0.1s) due to -avoid_negative_ts make_zero + AAC audio 1024-sample priming offset during mux.",
+    "progress_99_9_clamp_observed": "JobManager clamps running state progress_pct at 99.9% when processed_items == total_items (120/120), holding 99.9% during synchronous _mux_audio_with_fallback (190-402 ms here, up to 60-180s on large files) until state=completed jumps to 100.0%.",
+    "unmodified_2dfan4_vram_overshoot": "Out-of-the-box VideoPipeline (live_fast=False) defaults to 2dfan4 (260 MiB) instead of fan_68_5 (35 MiB), pushing NVML VRAM to 3177.8-3183.8 MiB (exceeding Balanced 3072 MiB cap) and dropping MP4 default_hyperreal steady_fps to 0.514 FPS."
+  }
+}

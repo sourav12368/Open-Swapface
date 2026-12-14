@@ -1,0 +1,409 @@
+{
+  "schema_version": 2,
+  "notes": "Local clean-room model registry. Checkpoints are stored locally under models/checkpoints/ (gitignored) and verified via SHA-256 + ONNX tensor signature inspection.",
+  "models": [
+    {
+      "id": "scrfd_2.5g",
+      "role": "detector",
+      "name": "SCRFD 2.5G Face Detector (5-pt)",
+      "filename": "scrfd_2.5g.onnx",
+      "aliases": ["scrfd_2.5g_bnkps.onnx"],
+      "sha256": "2c07342347cef21a619c49dd5664fb8c09570ae9eda5bff3e385c11eafc45ada",
+      "est_vram_mb": 120,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied SCRFD 2.5G ONNX checkpoint (InsightFace non-commercial research license).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "scrfd"
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "min_outputs": 3
+      }
+    },
+    {
+      "id": "yoloface_8n",
+      "role": "detector",
+      "name": "YOLOv8n Face Detector (Occlusion / Profile)",
+      "filename": "yoloface_8n.onnx",
+      "sha256": "821cdbb1e65fbbabdde7dd0933f754797a343e56fd962729c61ffcefcd135929",
+      "est_vram_mb": 150,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied YOLOv8n-Face ONNX checkpoint (verify upstream AGPL/research license terms).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "0_1"
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "input_hw": [640, 640],
+        "min_outputs": 1
+      }
+    },
+    {
+      "id": "det_10g",
+      "role": "detector",
+      "name": "SCRFD 10G Face Detector (Buffalo_L)",
+      "filename": "det_10g.onnx",
+      "sha256": null,
+      "est_vram_mb": 160,
+      "precision": "fp32",
+      "license_notice": "Optional user-supplied InsightFace det_10g.onnx checkpoint (non-commercial research license).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "scrfd"
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "min_outputs": 3
+      }
+    },
+    {
+      "id": "arcface_w600k_r50",
+      "role": "recognizer",
+      "name": "ArcFace ResNet50 (512-d)",
+      "filename": "arcface_w600k_r50.onnx",
+      "aliases": ["w600k_r50.onnx"],
+      "sha256": "f1f79dc3b0b79a69f94799af1fffebff09fbd78fd96a275fd8f0cbbea23270d1",
+      "est_vram_mb": 260,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied ArcFace W600K R50 ONNX checkpoint (InsightFace non-commercial research license).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "-1_1",
+        "fp16_safe": false
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "input_hw": [112, 112],
+        "min_outputs": 1,
+        "output_rank": 2,
+        "output_dim": 512
+      }
+    },
+    {
+      "id": "hyperswap_1a_256",
+      "role": "swapper",
+      "name": "HyperSwap 1A 256 (HQ FP16)",
+      "filename": "hyperswap_1a_256.onnx",
+      "sha256": "c0e98a8a03a238f461ed3d2570e426b49f46745ee400854a60dceeb70c246add",
+      "est_vram_mb": 580,
+      "precision": "fp16",
+      "license_notice": "User/CLI-supplied HyperSwap 1A 256px checkpoint (verify upstream research license terms).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "-1_1",
+        "use_emap": false
+      },
+      "expected_io": {
+        "min_inputs": 2,
+        "input_rank": 4,
+        "input_channels": 3,
+        "input_hw": [256, 256],
+        "min_outputs": 1,
+        "output_rank": 4,
+        "output_hw": [256, 256]
+      }
+    },
+    {
+      "id": "inswapper_128_fp16",
+      "role": "swapper",
+      "name": "InSwapper 128 (FP16 Fast)",
+      "filename": "inswapper_128_fp16.onnx",
+      "aliases": ["inswapper_128.fp16.onnx"],
+      "sha256": "c4eccca86ad177586c85c28bf1a64a9d9ed237e283a15818d831f7facfd3f420",
+      "est_vram_mb": 680,
+      "precision": "fp16",
+      "license_notice": "User/CLI-supplied 128x128 FP16 InSwapper checkpoint (non-commercial research license).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "0_1",
+        "use_emap": true
+      },
+      "expected_io": {
+        "min_inputs": 2,
+        "input_rank": 4,
+        "input_channels": 3,
+        "input_hw": [128, 128],
+        "min_outputs": 1,
+        "output_rank": 4,
+        "output_hw": [128, 128]
+      }
+    },
+    {
+      "id": "xseg_3",
+      "role": "occlusion",
+      "name": "XSeg v3 Occlusion Masker",
+      "filename": "xseg_3.onnx",
+      "sha256": "48ccd7e8541e159a5a754ec9e62df2f12065f7df8f9af842c1750342c6533559",
+      "est_vram_mb": 220,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied XSeg v3 occlusion segmentation checkpoint (MIT / research license).",
+      "preprocess": {
+        "color_space": "bgr",
+        "input_range": "0_1"
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "min_outputs": 1,
+        "output_rank": 4
+      }
+    },
+    {
+      "id": "bisenet_resnet_34",
+      "role": "parser",
+      "name": "BiSeNet ResNet34 Semantic Face Parser",
+      "filename": "bisenet_resnet_34.onnx",
+      "sha256": "4a0b8c958a3c938913bd06a8365dbb3c8761afba6ecbf0d14b3b1f77eb230c96",
+      "est_vram_mb": 280,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied BiSeNet ResNet34 CelebAMask-HQ checkpoint (MIT license).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "imagenet"
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "input_hw": [512, 512],
+        "min_outputs": 1,
+        "output_rank": 4
+      }
+    },
+    {
+      "id": "bisenet_resnet_18",
+      "role": "parser",
+      "name": "BiSeNet ResNet18 Light Semantic Parser",
+      "filename": "bisenet_resnet_18.onnx",
+      "sha256": "2218b6183c26ca5c83303232d682a536c6770c13ea9695f716c777d1f244eefe9",
+      "est_vram_mb": 160,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied BiSeNet ResNet18 CelebAMask-HQ checkpoint (MIT license).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "imagenet"
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "input_hw": [512, 512],
+        "min_outputs": 1,
+        "output_rank": 4
+      }
+    },
+    {
+      "id": "fan_68_5",
+      "role": "landmarker",
+      "name": "FAN 68-from-5 Lightweight Landmarker",
+      "filename": "fan_68_5.onnx",
+      "sha256": "ea05f7d9d014ae1d9cdc6e9c72643d8f00d198b5db3fdd384148ddff499a613e",
+      "est_vram_mb": 35,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied FAN 68-from-5 landmark lifter checkpoint (BSD/MIT research license).",
+      "preprocess": {
+        "color_space": "none",
+        "input_range": "kps5"
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 3,
+        "input_channels": null,
+        "min_outputs": 1,
+        "output_rank": 3
+      }
+    },
+    {
+      "id": "2dfan4",
+      "role": "landmarker",
+      "name": "2DFAN-4 HQ 68-pt Landmarker",
+      "filename": "2dfan4.onnx",
+      "sha256": "678c6fa539d52335a31c980feefdf4a6e02d781d83dce00af8a894f114557285",
+      "est_vram_mb": 260,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied 2DFAN-4 68-pt landmark checkpoint (BSD-3-Clause research license).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "0_1"
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "input_hw": [256, 256],
+        "min_outputs": 1,
+        "output_rank": 3
+      }
+    },
+    {
+      "id": "gfpgan_1.4",
+      "role": "restorer",
+      "name": "GFPGAN v1.4 Face Restorer",
+      "filename": "gfpgan_1.4.onnx",
+      "aliases": ["GFPGANv1.4.fp16.onnx"],
+      "sha256": "accc4757b26bdb89b32b4d3500d4f79c9dff97c1dd7c7104bf9dcb95e3311385",
+      "est_vram_mb": 1050,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied GFPGAN v1.4 ONNX checkpoint (Apache-2.0 upstream code; verify weights terms).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "-1_1",
+        "fp16_safe": false
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "input_hw": [512, 512],
+        "min_outputs": 1,
+        "output_rank": 4,
+        "output_hw": [512, 512]
+      }
+    },
+    {
+      "id": "live_portrait_feature_extractor",
+      "role": "portrait_feature",
+      "name": "LivePortrait 3D Feature Extractor",
+      "filename": "live_portrait_feature_extractor.onnx",
+      "sha256": "980d26afc9af6d1b6c946329df08b89a4a8582c9bb668d9475f5254e69434d15",
+      "est_vram_mb": 160,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied KwaiVGI LivePortrait ONNX checkpoint (MIT license).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "0_1",
+        "fp16_safe": false
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "input_hw": [256, 256],
+        "min_outputs": 1,
+        "output_rank": 5
+      }
+    },
+    {
+      "id": "live_portrait_motion_extractor",
+      "role": "portrait_motion",
+      "name": "LivePortrait Motion & Expression Extractor",
+      "filename": "live_portrait_motion_extractor.onnx",
+      "sha256": "ef4a00ff50d5d864994eeecb226dc3b298e62afacec8fa4fc8b912835ec4b0ab",
+      "est_vram_mb": 280,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied KwaiVGI LivePortrait ONNX checkpoint (MIT license).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "0_1",
+        "fp16_safe": false
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 4,
+        "input_channels": 3,
+        "input_hw": [256, 256],
+        "min_outputs": 7,
+        "output_rank": 0
+      }
+    },
+    {
+      "id": "live_portrait_generator",
+      "role": "portrait_generator",
+      "name": "LivePortrait SPADE Generator (512px FP16)",
+      "filename": "live_portrait_generator.onnx",
+      "sha256": "db9274114fed504226c5921fc736b9558505e68682e7448631aea7b62cb3048a",
+      "est_vram_mb": 480,
+      "precision": "fp16",
+      "license_notice": "User/CLI-supplied KwaiVGI LivePortrait ONNX checkpoint (MIT license).",
+      "preprocess": {
+        "color_space": "rgb",
+        "input_range": "0_1",
+        "fp16_safe": false
+      },
+      "expected_io": {
+        "min_inputs": 3,
+        "input_rank": 5,
+        "min_outputs": 1,
+        "output_rank": 4,
+        "output_hw": [512, 512]
+      }
+    },
+    {
+      "id": "live_portrait_stitcher",
+      "role": "portrait_stitcher",
+      "name": "LivePortrait Stitcher MLP",
+      "filename": "live_portrait_stitcher.onnx",
+      "sha256": "c6683427edf3e0c3a86e61b1dea1e6dad56c557f5e711fec93966cfb34fd5f87",
+      "est_vram_mb": 32,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied KwaiVGI LivePortrait ONNX checkpoint (MIT license).",
+      "preprocess": {
+        "color_space": "none",
+        "input_range": "keypoints",
+        "fp16_safe": false
+      },
+      "expected_io": {
+        "min_inputs": 2,
+        "input_rank": 3,
+        "min_outputs": 1,
+        "output_rank": 3,
+        "output_dim": 3
+      }
+    },
+    {
+      "id": "live_portrait_eye_retargeter",
+      "role": "portrait_eye",
+      "name": "LivePortrait Eye Gaze & Blink Retargeter",
+      "filename": "live_portrait_eye_retargeter.onnx",
+      "sha256": "13cf8b06f0a314e6e65b4a47fea5ce270edb79cd54359c4d273f2c139820276b",
+      "est_vram_mb": 32,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied KwaiVGI LivePortrait ONNX checkpoint (MIT license).",
+      "preprocess": {
+        "color_space": "none",
+        "input_range": "keypoints",
+        "fp16_safe": false
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 2,
+        "min_outputs": 1,
+        "output_rank": 3,
+        "output_dim": 3
+      }
+    },
+    {
+      "id": "live_portrait_lip_retargeter",
+      "role": "portrait_lip",
+      "name": "LivePortrait Lip & Speech Retargeter",
+      "filename": "live_portrait_lip_retargeter.onnx",
+      "sha256": "0f5b76344d0bfbb44c8a0b1ec57a4a7c36fd38db530338777a48c4a33a02d71f",
+      "est_vram_mb": 32,
+      "precision": "fp32",
+      "license_notice": "User/CLI-supplied KwaiVGI LivePortrait ONNX checkpoint (MIT license).",
+      "preprocess": {
+        "color_space": "none",
+        "input_range": "keypoints",
+        "fp16_safe": false
+      },
+      "expected_io": {
+        "min_inputs": 1,
+        "input_rank": 2,
+        "min_outputs": 1,
+        "output_rank": 3,
+        "output_dim": 3
+      }
+    }
+  ]
+}

@@ -8,6 +8,7 @@ pub mod live_portrait;
 pub mod lut;
 pub mod masker;
 pub mod onnx_pb;
+pub mod profiling;
 pub mod recognizer;
 pub mod registry;
 pub mod restorer;
@@ -72,7 +73,8 @@ pub use schemas::{
     AppSettingsPayload, BenchmarkStats, BlendMode, ColorTransferMode, CpuTelemetry,
     DetectedFaceSummary, FaceMappingSlot, FrameProcessContext, FrameProcessStats, GalleryItem,
     GpuTelemetry, HardwareCapabilities, HardwareReport, JobKind, JobState, LutItem, MaskMode,
-    ModelItem, ModelRole, ProfileName, RamTelemetry, SourceAnalyzeResult, SwapMode, SwapParams,
+    ModelItem, ModelRole, ProfileName, RamTelemetry, SourceAnalyzeResult, StageTimings, SwapMode,
+    SwapParams,
     TargetAnalyzeResult, TargetFaceMode, TargetFaceSummary, VideoSwapOptions,
 };
 pub use storage::{

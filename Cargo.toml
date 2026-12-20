@@ -30,7 +30,7 @@ hex = "0.4"
 tracing = "0.1"
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "ndarray", "half", "load-dynamic", "api-26", "cuda", "tensorrt", "directml", "coreml"] }
 clap = { version = "4.5", features = ["derive"] }
-eframe = { version = "0.31", default-features = false, features = ["wgpu", "default_fonts", "accesskit"] }
+eframe = { version = "0.31", default-features = false, features = ["wgpu", "default_fonts", "accesskit", "x11", "wayland"] }
 egui = "0.31"
 rfd = "0.15"
 nokhwa = { version = "0.10", default-features = false, features = ["input-native"] }
@@ -49,3 +49,20 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
+
+# Fast-rebuilding optimised build for benchmark iteration (`cargo build --profile profiling`).
+# Final numbers are always taken from `release`.
+[profile.profiling]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+strip = "none"
+
+# Optimize test builds so heavy image-processing and video integration tests complete fast
+# while keeping overflow checks enabled to catch arithmetic bugs.
+[profile.test]
+opt-level = 2
+overflow-checks = true
+codegen-units = 16
+incremental = true

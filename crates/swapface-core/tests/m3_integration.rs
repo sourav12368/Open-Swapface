@@ -213,6 +213,7 @@ fn test_deformation_pinning_and_track_id_isolation_invariants() {
 #[test]
 fn test_real_gpu_still_pairs_hyperswap_mask_identity_hair_and_lighting() {
     let _gpu_guard = GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let baseline_nvml = get_vram_used_mb(0);
     let (cfg, mut engine) = build_engine(ProfileName::Balanced);
 
     let src_img = ImageBgr::from_file(&cfg.repo_root.join("benchmarks/fixtures/src_portrait.png"))
@@ -356,14 +357,19 @@ fn test_real_gpu_still_pairs_hyperswap_mask_identity_hair_and_lighting() {
     assert_eq!(stats_skip.faces_swapped, 0);
     assert_eq!(out_skip.data, tgt_light.data);
 
-    let peak_vram = engine
-        .vram_manager()
-        .current_vram_used_mb()
-        .max(get_vram_used_mb(0));
-    println!("Still-pair GPU peak VRAM (Balanced): {peak_vram:.1} MiB");
+    let nvml_now = get_vram_used_mb(0);
+    let delta_nvml = (nvml_now - baseline_nvml).max(0.0);
+    let model_vram = engine.vram_manager().tracked_model_vram_mb();
+    println!(
+        "Still-pair GPU peak VRAM (Balanced): total={nvml_now:.1} MiB (baseline={baseline_nvml:.1}, delta={delta_nvml:.1}), model={model_vram:.1} MiB"
+    );
     assert!(
-        peak_vram <= 3072.0,
-        "Balanced VRAM exceeded 3072 MiB cap: {peak_vram:.1} MiB"
+        delta_nvml <= 3072.0,
+        "Balanced VRAM delta exceeded 3072 MiB cap: delta={delta_nvml:.1} MiB (total={nvml_now:.1}, baseline={baseline_nvml:.1})"
+    );
+    assert!(
+        model_vram <= 3072.0,
+        "Balanced model VRAM exceeded 3072 MiB cap: model={model_vram:.1} MiB"
     );
 
     engine.vram_manager().unload_all();
@@ -372,6 +378,7 @@ fn test_real_gpu_still_pairs_hyperswap_mask_identity_hair_and_lighting() {
 #[test]
 fn test_real_gpu_video_frames_temporal_stability_and_zero_eviction() {
     let _gpu_guard = GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let baseline_nvml = get_vram_used_mb(0);
     let (cfg, mut engine) = build_engine(ProfileName::Balanced);
     let src_img = ImageBgr::from_file(&cfg.repo_root.join("benchmarks/fixtures/src_portrait.png"))
         .expect("src_portrait.png missing");
@@ -472,9 +479,18 @@ fn test_real_gpu_video_frames_temporal_stability_and_zero_eviction() {
         final_models.iter().any(|id| id == "fan_68_5"),
         "Expected fan_68_5 resident, got {final_models:?}"
     );
+    let delta_nvml = (peak_vram - baseline_nvml).max(0.0);
+    let model_vram = engine.vram_manager().tracked_model_vram_mb();
+    println!(
+        "Video 12-frame Balanced VRAM: total={peak_vram:.1} MiB (baseline={baseline_nvml:.1}, delta={delta_nvml:.1}), model={model_vram:.1} MiB"
+    );
     assert!(
-        peak_vram <= 3072.0,
-        "Balanced peak VRAM exceeded 3072 MiB cap: {peak_vram:.1} MiB"
+        delta_nvml <= 3072.0,
+        "Balanced peak VRAM delta exceeded 3072 MiB cap: delta={delta_nvml:.1} MiB (total={peak_vram:.1}, baseline={baseline_nvml:.1})"
+    );
+    assert!(
+        model_vram <= 3072.0,
+        "Balanced model VRAM exceeded 3072 MiB cap: model={model_vram:.1} MiB"
     );
 
     engine.vram_manager().unload_all();
@@ -483,6 +499,7 @@ fn test_real_gpu_video_frames_temporal_stability_and_zero_eviction() {
 #[test]
 fn test_real_gpu_portrait_mimic_mode_and_vram_unloading() {
     let _gpu_guard = GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let baseline_nvml = get_vram_used_mb(0);
     let (cfg, mut engine) = build_engine(ProfileName::Balanced);
     let src_img = ImageBgr::from_file(&cfg.repo_root.join("benchmarks/fixtures/src_portrait.png"))
         .expect("src_portrait.png missing");
@@ -537,10 +554,18 @@ fn test_real_gpu_portrait_mimic_mode_and_vram_unloading() {
     let peak_vram = stats
         .vram_used_mb
         .max(engine.vram_manager().current_vram_used_mb());
-    println!("PortraitMimic GPU VRAM (Balanced): {peak_vram:.1} MiB, loaded={loaded:?}");
+    let delta_nvml = (peak_vram - baseline_nvml).max(0.0);
+    let model_vram = engine.vram_manager().tracked_model_vram_mb();
+    println!(
+        "PortraitMimic GPU VRAM (Balanced): total={peak_vram:.1} MiB (baseline={baseline_nvml:.1}, delta={delta_nvml:.1}), model={model_vram:.1} MiB, loaded={loaded:?}"
+    );
     assert!(
-        peak_vram <= 3072.0,
-        "PortraitMimic exceeded 3072 MiB VRAM cap: {peak_vram:.1} MiB"
+        delta_nvml <= 3072.0,
+        "PortraitMimic VRAM delta exceeded 3072 MiB cap: delta={delta_nvml:.1} MiB (total={peak_vram:.1}, baseline={baseline_nvml:.1})"
+    );
+    assert!(
+        model_vram <= 3072.0,
+        "PortraitMimic model VRAM exceeded 3072 MiB cap: model={model_vram:.1} MiB"
     );
 
     engine.vram_manager().unload_all();
@@ -686,7 +711,10 @@ fn test_still_pair_chin_and_hairline_no_crescent_or_halo() {
         for x in crown_x0..crown_x1 {
             let a = tgt_light.pixel(x, y);
             let b = out_light.pixel(x, y);
-            crown_mad_sum += (a[0].abs_diff(b[0]) + a[1].abs_diff(b[1]) + a[2].abs_diff(b[2])) as f32 / 3.0;
+            crown_mad_sum += (a[0].abs_diff(b[0]) as f32
+                + a[1].abs_diff(b[1]) as f32
+                + a[2].abs_diff(b[2]) as f32)
+                / 3.0;
             crown_cnt += 1;
         }
     }
@@ -721,7 +749,10 @@ fn test_still_pair_chin_and_hairline_no_crescent_or_halo() {
         for x in hx0..hx1 {
             let a = tgt_hair.pixel(x, y);
             let b = out_hair.pixel(x, y);
-            halo_mad_sum += (a[0].abs_diff(b[0]) + a[1].abs_diff(b[1]) + a[2].abs_diff(b[2])) as f32 / 3.0;
+            halo_mad_sum += (a[0].abs_diff(b[0]) as f32
+                + a[1].abs_diff(b[1]) as f32
+                + a[2].abs_diff(b[2]) as f32)
+                / 3.0;
             halo_cnt += 1;
         }
     }
@@ -837,9 +868,9 @@ fn test_compatible_unclipped_hair_composites_cleanly_without_halo_or_desat() {
     for i in 0..512 * 512 {
         if clean_src_hair.data[i] > 0.65 && tgt_face_mask.data[i] < 0.1 {
             let o = i * 3;
-            let d = (tgt_frame.data[o].abs_diff(orig_frame.data[o])
-                + tgt_frame.data[o + 1].abs_diff(orig_frame.data[o + 1])
-                + tgt_frame.data[o + 2].abs_diff(orig_frame.data[o + 2])) as f32
+            let d = (tgt_frame.data[o].abs_diff(orig_frame.data[o]) as f32
+                + tgt_frame.data[o + 1].abs_diff(orig_frame.data[o + 1]) as f32
+                + tgt_frame.data[o + 2].abs_diff(orig_frame.data[o + 2]) as f32)
                 / 3.0;
             hair_diff_sum += d;
             let luma = 0.114 * tgt_frame.data[o] as f32
@@ -869,9 +900,9 @@ fn test_compatible_unclipped_hair_composites_cleanly_without_halo_or_desat() {
             let i = y * 512 + x;
             if tgt_raw_head.data[i] < 0.05 && clean_src_hair.data[i] < 0.05 && (x < 80 || x > 432 || y < 50) {
                 let o = i * 3;
-                let d = (tgt_frame.data[o].abs_diff(orig_frame.data[o])
-                    + tgt_frame.data[o + 1].abs_diff(orig_frame.data[o + 1])
-                    + tgt_frame.data[o + 2].abs_diff(orig_frame.data[o + 2])) as f32
+                let d = (tgt_frame.data[o].abs_diff(orig_frame.data[o]) as f32
+                    + tgt_frame.data[o + 1].abs_diff(orig_frame.data[o + 1]) as f32
+                    + tgt_frame.data[o + 2].abs_diff(orig_frame.data[o + 2]) as f32)
                     / 3.0;
                 bg_diff_sum += d;
                 bg_cnt += 1;

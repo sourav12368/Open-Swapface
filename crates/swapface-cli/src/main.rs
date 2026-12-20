@@ -7,6 +7,9 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use serde::Serialize;
 
+mod bench_live;
+use bench_live::{run_bench_live, BenchLiveArgs};
+
 use swapface_core::{
     get_vram_used_mb, write_atomic, AppConfig, GalleryStore, ProfileConfig, ProfileName,
     SwapEngine, SwapParams, TelemetryService, VideoSwapOptions, HARD_VRAM_CAP_MB,
@@ -81,6 +84,33 @@ enum Commands {
         output: PathBuf,
         #[arg(long, default_value = "balanced")]
         profile: String,
+    },
+    /// Measure per-frame swap latency the way the Live tab / Player run it (no encode, frames
+    /// pre-decoded into memory so only the engine is timed)
+    BenchLive {
+        /// Video to pull frames from
+        #[arg(long, default_value = "benchmarks/fixtures/bench_720p.mp4")]
+        video: PathBuf,
+        /// Source face image
+        #[arg(long, default_value = "benchmarks/fixtures/src_portrait.png")]
+        source: PathBuf,
+        /// `live` = Live tab / Player settings (fast path); `export` = video-export settings
+        #[arg(long, default_value = "live")]
+        mode: String,
+        /// Frames to time (after warm-up)
+        #[arg(long, default_value_t = 120)]
+        frames: usize,
+        /// Untimed warm-up frames (model loading, cuDNN/TensorRT tuning)
+        #[arg(long, default_value_t = 10)]
+        warmup: usize,
+        /// Turn the face restorer on
+        #[arg(long)]
+        restore: bool,
+        #[arg(long, default_value = "balanced")]
+        profile: String,
+        /// Also write the results as JSON here
+        #[arg(long)]
+        json: Option<PathBuf>,
     },
 }
 
@@ -710,5 +740,24 @@ fn main() -> Result<()> {
             output,
             profile,
         } => run_bench(compare, output, &profile),
+        Commands::BenchLive {
+            video,
+            source,
+            mode,
+            frames,
+            warmup,
+            restore,
+            profile,
+            json,
+        } => run_bench_live(BenchLiveArgs {
+            video,
+            source,
+            mode,
+            frames,
+            warmup,
+            restore,
+            profile,
+            json,
+        }),
     }
 }

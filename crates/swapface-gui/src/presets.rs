@@ -510,24 +510,17 @@ mod tests {
 
     #[test]
     fn derive_swapped_output_path_preserves_ts_and_defaults_to_mp4() {
-        let out_dir = Path::new("C:\\Users\\demo\\outputs");
-        let ts_out = derive_swapped_output_path(Path::new("C:\\clips\\stream.ts"), Some(out_dir));
-        assert_eq!(
-            ts_out,
-            PathBuf::from("C:\\Users\\demo\\outputs\\stream_swapped.ts")
-        );
+        let out_dir = PathBuf::from("demo").join("outputs");
+        let clips_dir = PathBuf::from("demo").join("clips");
 
-        let mp4_out = derive_swapped_output_path(Path::new("C:\\clips\\clip.mp4"), Some(out_dir));
-        assert_eq!(
-            mp4_out,
-            PathBuf::from("C:\\Users\\demo\\outputs\\clip_swapped.mp4")
-        );
+        let ts_out = derive_swapped_output_path(&clips_dir.join("stream.ts"), Some(&out_dir));
+        assert_eq!(ts_out, out_dir.join("stream_swapped.ts"));
 
-        let mkv_out = derive_swapped_output_path(Path::new("C:\\clips\\movie.mkv"), Some(out_dir));
-        assert_eq!(
-            mkv_out,
-            PathBuf::from("C:\\Users\\demo\\outputs\\movie_swapped.mp4")
-        );
+        let mp4_out = derive_swapped_output_path(&clips_dir.join("clip.mp4"), Some(&out_dir));
+        assert_eq!(mp4_out, out_dir.join("clip_swapped.mp4"));
+
+        let mkv_out = derive_swapped_output_path(&clips_dir.join("movie.mkv"), Some(&out_dir));
+        assert_eq!(mkv_out, out_dir.join("movie_swapped.mp4"));
     }
 
     #[test]

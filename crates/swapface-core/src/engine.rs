@@ -1091,7 +1091,7 @@ impl SwapEngine {
             1
         };
 
-        let prof_stages = std::env::var_os("OSWF_PROFILE_STAGES").is_some();
+        let prof_stages = crate::profiling::stage_profiling_enabled();
         let t_det0 = Instant::now();
         let raw_faces = if ctx.use_temporal
             && !scene_cut
@@ -1118,6 +1118,10 @@ impl SwapEngine {
         };
 
         let t_det_ms = t_det0.elapsed().as_secs_f64() * 1000.0;
+        let mut stages = crate::schemas::StageTimings {
+            detect_ms: t_det_ms,
+            ..Default::default()
+        };
         let faces = if ctx.use_temporal {
             self.tracker.update(
                 &raw_faces,
@@ -1129,7 +1133,9 @@ impl SwapEngine {
             raw_faces
         };
 
+        let t_assign0 = Instant::now();
         let assignments = self.resolve_assignments(frame, &faces, ctx)?;
+        stages.assign_ms = t_assign0.elapsed().as_secs_f64() * 1000.0;
         let mut faces_swapped = 0usize;
         let mut target_kps68_map: Vec<Option<Vec<[f32; 2]>>> = vec![None; assignments.len()];
 
@@ -1325,6 +1331,12 @@ impl SwapEngine {
                         1.0 - ctx.params.expression_mimic_strength.clamp(0.0, 1.0);
                 }
 
+                if use_restorer && !ctx.use_temporal && profile.vram_cap_mb < 4096 {
+                    // Release idle recognizer and heavyweight still-photo landmarker (2dfan4)
+                    // once landmarks are computed so GFPGAN stays within 4 GB VRAM budgets.
+                    self.unload_roles(&[ModelRole::Recognizer, ModelRole::Landmarker]);
+                }
+
                 let mut rest_prot = det_excl.clone();
                 rest_prot.insert(ModelRole::Parser);
                 rest_prot.insert(ModelRole::Occlusion);
@@ -1401,6 +1413,7 @@ impl SwapEngine {
                         }
                     });
 
+                    let refresh_xseg = !ctx.live_fast || (self.frame_seq % 3 == 1);
                     let (_, xseg_arc) = self.swapper.composite_swapped_face(
                         frame,
                         swapped_crop,
@@ -1418,7 +1431,7 @@ impl SwapEngine {
                         tid_opt,
                         eff_temporal,
                         ctx.live_fast,
-                        true,
+                        refresh_xseg,
                     )?;
                     xseg_arcface_list.push(xseg_arc);
                     faces_swapped += 1;
@@ -1489,6 +1502,11 @@ impl SwapEngine {
                     }
                 }
                 let t_hair_ms = t_hair0.elapsed().as_secs_f64() * 1000.0;
+                stages.landmarks_ms = t_lm_ms;
+                stages.parse_ms = t_bise_ms;
+                stages.swap_ms = t_sw_ms;
+                stages.composite_ms = t_comp_ms;
+                stages.hair_ms = t_hair_ms;
                 if prof_stages {
                     eprintln!(
                         "  [stages] det={t_det_ms:.1}ms lm={t_lm_ms:.1}ms bise={t_bise_ms:.1}ms swap={t_sw_ms:.1}ms comp={t_comp_ms:.1}ms hair={t_hair_ms:.1}ms"
@@ -1498,6 +1516,7 @@ impl SwapEngine {
         }
 
         // Beauty postprocess + 3D .cube LUT grading
+        let t_post0 = Instant::now();
         let need_68_beauty = ctx.params.beauty_thin_face > 0.001
             || ctx.params.beauty_big_eye > 0.001
             || ctx.params.beauty_whiten > 0.001
@@ -1569,6 +1588,7 @@ impl SwapEngine {
             }
         }
 
+        stages.post_ms = t_post0.elapsed().as_secs_f64() * 1000.0;
         let elapsed_ms = t_start.elapsed().as_secs_f64() * 1000.0;
         let vram_used_mb = get_vram_used_mb(0);
 
@@ -1578,6 +1598,7 @@ impl SwapEngine {
             elapsed_ms,
             vram_used_mb,
             scene_cut,
+            stages,
         })
     }
 }

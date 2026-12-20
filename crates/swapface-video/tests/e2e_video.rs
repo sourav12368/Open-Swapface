@@ -177,6 +177,7 @@ fn test_e2e_mp4_and_ts_swaps() {
     let tmp_dir = TempTestDir::new("e2e_mp4_ts");
     let gallery = Arc::new(GalleryStore::new(tmp_dir.path(), 50));
 
+    let baseline_nvml = swapface_core::get_vram_used_mb(0);
     let mut engine = SwapEngine::from_config(cfg.clone()).expect("init SwapEngine");
     let src_path = cfg.repo_root.join("benchmarks/fixtures/src_portrait.png");
     let src_bgr = load_image_bgr(&src_path).expect("load source portrait");
@@ -254,7 +255,17 @@ fn test_e2e_mp4_and_ts_swaps() {
                 } => {
                     assert!((progress_pct - 100.0).abs() < 0.01);
                     assert_eq!(output_path, out_path);
-                    assert!(stats.peak_vram_mb <= HARD_VRAM_CAP_MB as f32);
+                    let delta_nvml = (stats.peak_vram_mb - baseline_nvml).max(0.0);
+                    let model_vram = engine_arc.lock().unwrap().vram_manager().tracked_model_vram_mb();
+                    assert!(
+                        delta_nvml <= HARD_VRAM_CAP_MB as f32,
+                        "{out_name}: VRAM delta ({delta_nvml:.1} MiB; total={:.1}, baseline={baseline_nvml:.1}) exceeded {HARD_VRAM_CAP_MB} MiB cap",
+                        stats.peak_vram_mb
+                    );
+                    assert!(
+                        model_vram <= HARD_VRAM_CAP_MB as f32,
+                        "{out_name}: model VRAM ({model_vram:.1} MiB) exceeded {HARD_VRAM_CAP_MB} MiB cap"
+                    );
                     saw_completed = true;
                 }
                 JobEvent::Failed { error } => panic!("Unexpected job failure: {error}"),

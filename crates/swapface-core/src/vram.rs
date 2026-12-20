@@ -235,16 +235,20 @@ impl VramManager {
         guard.sessions.get(mid).cloned()
     }
 
+    /// Sum of estimated VRAM (MiB) for models currently loaded in this manager,
+    /// independent of memory held by other processes on the GPU.
+    pub fn tracked_model_vram_mb(&self) -> f32 {
+        let guard = self.state.lock().expect("vram lock poisoned");
+        guard
+            .sessions
+            .values()
+            .map(|s| s.model.est_vram_mb as f32)
+            .sum()
+    }
+
     pub fn current_vram_used_mb(&self) -> f32 {
         let nvml_total = get_vram_used_mb(0);
-        let tracked_mb: f32 = {
-            let guard = self.state.lock().expect("vram lock poisoned");
-            guard
-                .sessions
-                .values()
-                .map(|s| s.model.est_vram_mb as f32)
-                .sum()
-        };
+        let tracked_mb = self.tracked_model_vram_mb();
 
         let mgr_id = self.mgr_key();
         let (baseline, ctx_mb, arena_slack) = {
@@ -434,6 +438,10 @@ impl VramManager {
             let builder = Session::builder(&env)?
                 .with_intra_threads(profile.intra_threads.max(1))?
                 .with_inter_threads(1)?
+                // ORT's pool threads busy-wait after each run by default. With several sessions
+                // per engine that starves the rayon workers doing masks and blending on the CPU.
+                .with_intra_op_spinning(false)?
+                .with_inter_op_spinning(false)?
                 .with_optimization_level(GraphOptimizationLevel::All)?
                 .with_memory_pattern(true)?;
             Ok(builder)

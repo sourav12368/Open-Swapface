@@ -1,0 +1,133 @@
+name: Build Cross-Platform Release
+
+on:
+  push:
+    branches: ["main", "master"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 24.04 (linux-x64)
+            os: ubuntu-24.04
+            tag: linux-x64
+            launcher: Open Swapface.sh
+            bin_ext: ""
+          - name: macOS Apple Silicon (macos-arm64)
+            os: macos-14
+            tag: macos-arm64
+            launcher: Open Swapface.command
+            bin_ext: ""
+          - name: macOS Intel (macos-x64)
+            os: macos-15-intel
+            tag: macos-x64
+            launcher: Open Swapface.command
+            bin_ext: ""
+          - name: Windows (windows-x64)
+            os: windows-latest
+            tag: windows-x64
+            launcher: Open Swapface.cmd
+            bin_ext: ".exe"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry & target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install Ubuntu system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config clang libclang-dev \
+            libgtk-3-dev libx11-dev libxkbcommon-dev \
+            libwayland-dev libudev-dev libv4l-dev libfontconfig1-dev \
+            libssl-dev libasound2-dev
+
+      - name: Run unit tests (no GPU / offline models required)
+        run: |
+          cargo test -p swapface-platform --lib
+          cargo test -p swapface-gui --bins
+
+      - name: Build release binaries
+        run: cargo build --release --workspace
+
+      - name: Package release archive (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          STAGE="dist/open-swapface-${{ matrix.tag }}"
+          mkdir -p "$STAGE/target/release" "$STAGE/models/checkpoints" "$STAGE/models/luts" "$STAGE/runtime/${{ matrix.tag }}" "$STAGE/outputs"
+          cp "target/release/open-swapface" "$STAGE/target/release/"
+          cp "target/release/swapface-cli" "$STAGE/target/release/"
+          cp "${{ matrix.launcher }}" "$STAGE/"
+          chmod +x "$STAGE/target/release/open-swapface" "$STAGE/target/release/swapface-cli" "$STAGE/${{ matrix.launcher }}"
+          cp models/manifest.json "$STAGE/models/"
+          cp README.md LICENSE THIRD_PARTY_NOTICES.md "$STAGE/"
+          cp -R assets "$STAGE/"
+          tar -C dist -czf "open-swapface-${{ matrix.tag }}.tar.gz" "open-swapface-${{ matrix.tag }}"
+
+      - name: Package release archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $stage = "dist/open-swapface-${{ matrix.tag }}"
+          New-Item -ItemType Directory -Force -Path "$stage/target/release", "$stage/models/checkpoints", "$stage/models/luts", "$stage/runtime/${{ matrix.tag }}", "$stage/outputs" | Out-Null
+          Copy-Item "target/release/open-swapface.exe" "$stage/target/release/"
+          Copy-Item "target/release/swapface-cli.exe" "$stage/target/release/"
+          Copy-Item "${{ matrix.launcher }}" "$stage/"
+          Copy-Item "models/manifest.json" "$stage/models/"
+          Copy-Item "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md" "$stage/"
+          Copy-Item "assets" "$stage/" -Recurse
+          Compress-Archive -Path "$stage" -DestinationPath "open-swapface-${{ matrix.tag }}.zip" -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-swapface-${{ matrix.tag }}
+          path: |
+            open-swapface-${{ matrix.tag }}.tar.gz
+            open-swapface-${{ matrix.tag }}.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

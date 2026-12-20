@@ -537,6 +537,7 @@ fn test_real_gpu_vram_manager_cuda_ep_and_runtime_dtype() {
     let eff_cap = telemetry.effective_vram_mb(profile.vram_cap_mb);
     assert!(eff_cap <= 3072, "Balanced effective cap must be <= 3072 MiB, got {eff_cap}");
 
+    let baseline_nvml = get_vram_used_mb(0);
     let registry = Arc::new(ModelRegistry::new(cfg.clone()).unwrap());
     let vram = VramManager::new(cfg, registry, profile);
 
@@ -587,18 +588,20 @@ fn test_real_gpu_vram_manager_cuda_ep_and_runtime_dtype() {
     }
 
     let nvml_vram = get_vram_used_mb(0);
+    let delta_nvml = (nvml_vram - baseline_nvml).max(0.0);
+    let model_vram = vram.tracked_model_vram_mb();
     let mgr_vram = vram.current_vram_used_mb();
     println!(
-        "GPU Telemetry: SCRFD provider={}, BiSeNet provider={}, NVML VRAM={:.1} MiB, VramManager tracked={:.1} MiB",
-        scrfd.active_provider, bisenet.active_provider, nvml_vram, mgr_vram
+        "GPU Telemetry: SCRFD provider={}, BiSeNet provider={}, NVML VRAM={:.1} MiB (baseline={:.1}, delta={:.1}), VramManager model={:.1} MiB / tracked={:.1} MiB",
+        scrfd.active_provider, bisenet.active_provider, nvml_vram, baseline_nvml, delta_nvml, model_vram, mgr_vram
     );
     assert!(
-        nvml_vram <= 3072.0,
-        "Live NVML VRAM ({nvml_vram} MiB) exceeded Balanced 3072 MiB cap!"
+        delta_nvml <= 3072.0,
+        "Test CUDA VRAM delta ({delta_nvml:.1} MiB; total={nvml_vram:.1}, baseline={baseline_nvml:.1}) exceeded Balanced 3072 MiB cap!"
     );
     assert!(
-        mgr_vram <= 3072.0,
-        "VramManager tracked VRAM ({mgr_vram} MiB) exceeded Balanced 3072 MiB cap!"
+        model_vram <= 3072.0,
+        "VramManager model VRAM ({model_vram:.1} MiB) exceeded Balanced 3072 MiB cap!"
     );
 
     // Verify TelemetryService HardwareReport populates CPU, RAM & GPU

@@ -1,0 +1,30 @@
+{
+  "platform": "windows-x64",
+  "execution_provider": "CUDAExecutionProvider",
+  "profile": "balanced",
+  "mode": "live",
+  "restore": false,
+  "video": "benchmarks/fixtures/bench_720p.mp4",
+  "width": 1280,
+  "height": 720,
+  "frames_timed": 15,
+  "warmup_frames": 5,
+  "fps": 0.3820440654413365,
+  "ms_mean": 2617.499106666667,
+  "ms_p50": 2205.7116,
+  "ms_p95": 4168.5369,
+  "ms_max": 4420.309200000001,
+  "first_frame_ms": 49460.6026,
+  "faces_swapped_frames": 15,
+  "stage_means_ms": {
+    "detect_ms": 140.11,
+    "assign_ms": 0.04,
+    "landmarks_ms": 4.66,
+    "parse_ms": 754.08,
+    "swap_ms": 286.35,
+    "composite_ms": 1152.15,
+    "hair_ms": 215.49,
+    "post_ms": 0.08
+  },
+  "peak_vram_mb": 1589.0
+}

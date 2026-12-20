@@ -58,3 +58,20 @@ benchmarks/judge_artifacts/
 
 # Local Claude Code MCP wiring (Craft Anything)
 .mcp.json
+
+# Original proprietary installer (keep local only)
+/SwapFace/
+
+# Cross-platform packaged build outputs
+/dist/
+
+# Local reverse-engineering / agent tooling state (not part of the app)
+/craft.json
+/feed.json
+/usage.json
+/inbox/
+/capture/
+/investigation.cany/
+/pinned/
+/reference/
+.claude/

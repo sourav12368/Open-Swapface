@@ -30,9 +30,10 @@ fn parse_cli_args() -> Result<Option<PathBuf>, String> {
     while i < args.len() {
         match args[i].as_str() {
             "--help" | "-h" => {
+                let exe = swapface_platform::exe_name("open-swapface");
                 println!(
                     "Open Swapface v{APP_VERSION}\n\
-                     Usage: open-swapface.exe [OPTIONS]\n\
+                     Usage: {exe} [OPTIONS]\n\
                      \n\
                      Options:\n\
                        --capture-ui-tour <DIR>   Run automated live window screenshot & VRAM check tour\n\

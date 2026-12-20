@@ -8,12 +8,11 @@ Open Swapface strictly separates its clean-room application source code from ext
 
 All original source code authored in this repository under:
 
-- `backend/app/`
-- `backend/tests/`
-- `frontend/`
-- `electron/`
+- `crates/` (`swapface-core`, `swapface-video`, `swapface-cli`, `swapface-gui`, `swapface-platform`)
 - `scripts/`
+- launchers (`Open Swapface.cmd`, `Open Swapface.sh`, `Open Swapface.command`)
 - `models/manifest.json` and procedural LUTs in `models/luts/*.cube`
+- `assets/`
 
 is licensed under the **MIT License** (see [LICENSE](./LICENSE)).
 
@@ -21,37 +20,31 @@ is licensed under the **MIT License** (see [LICENSE](./LICENSE)).
 
 ## 2. Open-Source Runtime Dependencies
 
-### Python Backend (`backend/requirements.txt`)
-- **FastAPI** — MIT License
-- **Uvicorn** (`uvicorn[standard]`) — BSD-3-Clause License
-- **WebSockets** — BSD-3-Clause License
-- **Pydantic** — MIT License
-- **ONNX Runtime (`onnxruntime-gpu` + `onnxruntime.transformers.float16`)** — MIT License
-- **NVIDIA CUDA / cuDNN Redistributable Runtime Wheels** — Subject to the NVIDIA Software License Agreement / CUDA EULA (installed via PyPI runtime wheels; not redistributed as repository source)
-- **ONNX** — Apache-2.0 License
-- **OpenCV (`opencv-python-headless`)** — Apache-2.0 License
-- **NumPy** — BSD-3-Clause License
-- **Pillow** — Historical Permission Notice and Disclaimer (HPND) / MIT-CMU
-- **pyvirtualcam** — GPL-2.0 License
-- **psutil** — BSD-3-Clause License
-- **nvidia-ml-py** — BSD-3-Clause License
-- **python-multipart** — Apache-2.0 License
-- **pytest** / **httpx** — MIT / BSD-3-Clause Licenses
+### Rust crates (`Cargo.toml`, resolved in `Cargo.lock`)
+The application statically links permissively licensed Rust crates, chiefly:
+- **eframe / egui / wgpu** (GUI and rendering) — MIT OR Apache-2.0
+- **ort** (ONNX Runtime bindings) — MIT OR Apache-2.0
+- **ndarray**, **nalgebra**, **half**, **rayon**, **crossbeam-channel** — MIT OR Apache-2.0
+- **image**, **serde**, **serde_json**, **clap**, **anyhow**, **thiserror**, **tracing**, **sha2**, **hex** — MIT OR Apache-2.0
+- **rfd** (file dialogs) — MIT
+- **nokhwa** (webcam capture) — Apache-2.0
+- **sysinfo** — MIT; **nvml-wrapper** — MIT OR Apache-2.0
+- **windows-sys**, **winreg** (Windows only) — MIT OR Apache-2.0 / MIT
 
-### Desktop & Frontend (`frontend/package.json`, `electron/package.json`)
-- **Electron** — MIT License (bundles Chromium, V8, and Node.js under their respective BSD/MIT/Apache open-source licenses)
-- **React & React DOM** — MIT License
-- **Vite** — MIT License
-- **TypeScript** — Apache-2.0 License
-- **Lucide Icons (`lucide-react`)** — ISC License
+Run `cargo tree` for the complete dependency list; each crate's licence is declared in its own manifest.
+
+### Dynamically loaded at runtime (not redistributed in this repository)
+- **ONNX Runtime** (`onnxruntime.dll` / `libonnxruntime.so` / `libonnxruntime.dylib`, placed by the user in `runtime/<platform>/`) — MIT License
+- **NVIDIA CUDA / cuDNN / TensorRT** libraries (optional, NVIDIA GPUs) — NVIDIA Software License Agreement / CUDA EULA
+- **DirectML** (Windows) — Microsoft licence terms; **CoreML** (macOS) — part of the operating system
 
 ---
 
 ## 3. Standalone Out-of-Process Media Tools
 
-- **FFmpeg / FFprobe (`scripts/ffmpeg/bin/ffmpeg.exe`, `ffprobe.exe`)**:
+- **FFmpeg / FFprobe (`ffmpeg` / `ffprobe`, bundled under `scripts/ffmpeg/` or found on `PATH`)**:
   Installed locally by `scripts/install_ffmpeg.ps1` using official **Gyan.FFmpeg full_build** releases, which are licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
-  Open Swapface invokes `ffmpeg.exe` and `ffprobe.exe` strictly out-of-process as standalone CLI executables (`subprocess`) and does not statically or dynamically link FFmpeg libraries into MIT-licensed application modules. See `scripts/ffmpeg/LICENSE` after installation.
+  Open Swapface invokes `ffmpeg.exe` and `ffprobe.exe` strictly out-of-process as standalone CLI executables (`std::process::Command`) and does not statically or dynamically link FFmpeg libraries into MIT-licensed application modules. See `scripts/ffmpeg/LICENSE` after installation.
 - **Virtual Camera Drivers (User-Installed)**:
   - **OBS Studio Virtual Camera** (OBS Studio 28+) — GPL-2.0 License
   - **Unity Capture** — MIT License
@@ -60,7 +53,7 @@ is licensed under the **MIT License** (see [LICENSE](./LICENSE)).
 
 ## 4. User-Supplied / Optionally Downloaded Open Research Checkpoints (`models/checkpoints/`)
 
-**IMPORTANT:** No pretrained neural network weights or model checkpoints are bundled in this repository or downloaded automatically by the application runtime. Any `.onnx` files placed in `models/checkpoints/` (manually or via the explicit `scripts/download_models.py` CLI) are **NOT covered by the MIT License** and remain governed exclusively by their respective upstream authors' licenses:
+**IMPORTANT:** No pretrained neural network weights or model checkpoints are bundled in this repository or downloaded automatically by the application runtime. Any `.onnx` files placed in `models/checkpoints/` (supplied manually by the user) are **NOT covered by the MIT License** and remain governed exclusively by their respective upstream authors' licenses:
 
 | Role | Supported ONNX Filenames | Upstream Project & License / Research Terms |
 | :--- | :--- | :--- |
@@ -75,4 +68,4 @@ is licensed under the **MIT License** (see [LICENSE](./LICENSE)).
 | **Portrait Animation & Expression Mimic** | `live_portrait_feature_extractor.onnx`, `live_portrait_motion_extractor.onnx`, `live_portrait_generator.onnx`, `live_portrait_stitcher.onnx`, `live_portrait_eye_retargeter.onnx`, `live_portrait_lip_retargeter.onnx` | **LivePortrait (Kuaishou / FaceFusion ONNX exports)** — Released under the **MIT License** (subject to upstream LivePortrait model weights & responsible-use guidelines). |
 | **Face Restorer** | `gfpgan_1.4.onnx` | **Tencent ARC GFPGAN v1.4** — **Apache-2.0 License** for GFPGAN code and model release (note upstream FaceXLib / FFHQ dataset terms where applicable). |
 
-Open Swapface verifies local checkpoint integrity completely offline via SHA-256 checksums and ONNX tensor-signature inspection against `models/manifest.json`, and surfaces per-model license notices inside the UI Model Manager. Users are solely responsible for ensuring they have the legal right to download and use any checkpoint placed in `models/checkpoints/`.
+Open Swapface verifies local checkpoint integrity completely offline via SHA-256 checksums and ONNX tensor-signature inspection against `models/manifest.json`, and surfaces per-model license notices inside the app's settings. Users are solely responsible for ensuring they have the legal right to download and use any checkpoint placed in `models/checkpoints/`.

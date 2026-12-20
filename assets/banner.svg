@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="Open Swapface — offline, GPU-accelerated face swap studio written in pure Rust">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0f1a"/>
+      <stop offset="1" stop-color="#151a2e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff7a59"/>
+      <stop offset="1" stop-color="#ffb347"/>
+    </linearGradient>
+    <linearGradient id="cool" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#60a5fa"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="400" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="400" rx="24" fill="url(#grid)"/>
+
+  <!-- Two face outlines exchanging identity -->
+  <g transform="translate(905 200)" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(-95 0)" stroke="url(#cool)">
+      <ellipse rx="70" ry="92"/>
+      <circle cx="-24" cy="-14" r="6" fill="#5eead4" stroke="none"/>
+      <circle cx="24" cy="-14" r="6" fill="#60a5fa" stroke="none"/>
+      <path d="M-26 34 Q0 52 26 34"/>
+    </g>
+    <g transform="translate(95 0)" stroke="url(#accent)">
+      <ellipse rx="70" ry="92"/>
+      <circle cx="-24" cy="-14" r="6" fill="#ff7a59" stroke="none"/>
+      <circle cx="24" cy="-14" r="6" fill="#ffb347" stroke="none"/>
+      <path d="M-26 34 Q0 52 26 34"/>
+    </g>
+    <path d="M-40 -120 C-15 -150 15 -150 40 -120" stroke="#ffffff" stroke-opacity="0.55"/>
+    <path d="M32 -128 L40 -120 L29 -114" stroke="#ffffff" stroke-opacity="0.55"/>
+    <path d="M40 120 C15 150 -15 150 -40 120" stroke="#ffffff" stroke-opacity="0.55"/>
+    <path d="M-32 128 L-40 120 L-29 114" stroke="#ffffff" stroke-opacity="0.55"/>
+  </g>
+
+  <text x="80" y="170" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="76" font-weight="800" fill="#ffffff" letter-spacing="-1">Open <tspan fill="url(#accent)">Swapface</tspan></text>
+  <text x="82" y="222" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="28" fill="#cbd5e1">Offline, GPU-accelerated face swap studio</text>
+  <text x="82" y="258" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="28" fill="#cbd5e1">written in pure Rust.</text>
+
+  <g font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="600">
+    <rect x="82" y="296" width="108" height="36" rx="18" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="136" y="320" text-anchor="middle" fill="#e2e8f0">Windows</text>
+    <rect x="202" y="296" width="84" height="36" rx="18" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="244" y="320" text-anchor="middle" fill="#e2e8f0">Linux</text>
+    <rect x="298" y="296" width="92" height="36" rx="18" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="344" y="320" text-anchor="middle" fill="#e2e8f0">macOS</text>
+    <rect x="402" y="296" width="196" height="36" rx="18" fill="#ffffff" fill-opacity="0.08"/>
+    <text x="500" y="320" text-anchor="middle" fill="#e2e8f0">No network. No Python.</text>
+  </g>
+</svg>

@@ -310,6 +310,30 @@ pub struct FrameProcessStats {
     pub elapsed_ms: f64,
     pub vram_used_mb: f32,
     pub scene_cut: bool,
+    /// Time spent in each stage of this frame, for benchmarks and the live stats overlay.
+    #[serde(default)]
+    pub stages: StageTimings,
+}
+
+/// Per-stage wall time of one `process_frame` call, in milliseconds. Stages that didn't run are 0.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StageTimings {
+    /// Face detection (or 0 on frames that reuse tracked boxes).
+    pub detect_ms: f64,
+    /// Source↔target identity matching.
+    pub assign_ms: f64,
+    /// 68-point landmarks.
+    pub landmarks_ms: f64,
+    /// BiSeNet face parsing.
+    pub parse_ms: f64,
+    /// Face-swapper inference.
+    pub swap_ms: f64,
+    /// Masks, colour match, restorer and paste-back.
+    pub composite_ms: f64,
+    /// Hair and ear transfer.
+    pub hair_ms: f64,
+    /// Beauty filters and LUT grading.
+    pub post_ms: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

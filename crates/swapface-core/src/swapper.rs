@@ -26,6 +26,8 @@ const HAIR_POSE_ANCHORS: &[usize] = &[
 ];
 
 /// Compute signed yaw/pitch/roll proxy angles in degrees from 68-pt landmarks.
+use crate::profiling::StageLap;
+
 fn signed_pose_deg_from_68(pts: &[[f32; 2]]) -> (f32, f32, f32) {
     if pts.len() < 68 {
         return (0.0, 0.0, 0.0);
@@ -1109,7 +1111,7 @@ fn fast_pyr_down_f32(src: &[f32], w: usize, h: usize, ch: usize) -> (Vec<f32>, u
     (out, dw, dh)
 }
 
-/// Fast separable 5-tap Gaussian upsample (`rayon`-parallel).
+/// Fast separable 5-tap Gaussian upsample (`rayon`-parallel, branchless interior).
 fn fast_pyr_up_f32(
     src: &[f32],
     sw: usize,
@@ -1118,16 +1120,21 @@ fn fast_pyr_up_f32(
     out_h: usize,
     ch: usize,
 ) -> Vec<f32> {
-    let mut horiz = vec![0.0f32; sh * out_w * ch];
+    let row_len = out_w * ch;
+    let mut horiz = vec![0.0f32; sh * row_len];
+    let interior_end = out_w.saturating_sub(2).min((sw.saturating_sub(1)) * 2);
     horiz
-        .par_chunks_mut(out_w * ch)
+        .par_chunks_mut(row_len)
         .enumerate()
         .for_each(|(y, dst_row)| {
             let s_row = &src[y * sw * ch..(y + 1) * sw * ch];
-            for ox in 0..out_w {
+            let safe_start = 2.min(out_w);
+            let safe_end = interior_end.max(safe_start);
+
+            for ox in 0..safe_start {
                 let o = ox * ch;
+                let c0 = ox / 2;
                 if ox & 1 == 0 {
-                    let c0 = ox / 2;
                     let xm = reflect101_idx(c0 as isize - 1, sw) * ch;
                     let xc = reflect101_idx(c0 as isize, sw) * ch;
                     let xp = reflect101_idx(c0 as isize + 1, sw) * ch;
@@ -1136,7 +1143,6 @@ fn fast_pyr_up_f32(
                             (s_row[xm + c] + 6.0 * s_row[xc + c] + s_row[xp + c]) * (1.0 / 8.0);
                     }
                 } else {
-                    let c0 = ox / 2;
                     let xl = reflect101_idx(c0 as isize, sw) * ch;
                     let xr = reflect101_idx(c0 as isize + 1, sw) * ch;
                     for c in 0..ch {
@@ -1144,30 +1150,105 @@ fn fast_pyr_up_f32(
                     }
                 }
             }
+
+            if ch == 3 {
+                let mut ox = safe_start;
+                while ox + 1 < safe_end {
+                    let c0 = ox / 2;
+                    let xm = (c0 - 1) * 3;
+                    let xc = c0 * 3;
+                    let xp = (c0 + 1) * 3;
+                    let o0 = ox * 3;
+                    let o1 = o0 + 3;
+                    dst_row[o0] = (s_row[xm] + 6.0 * s_row[xc] + s_row[xp]) * 0.125;
+                    dst_row[o0 + 1] = (s_row[xm + 1] + 6.0 * s_row[xc + 1] + s_row[xp + 1]) * 0.125;
+                    dst_row[o0 + 2] = (s_row[xm + 2] + 6.0 * s_row[xc + 2] + s_row[xp + 2]) * 0.125;
+                    dst_row[o1] = (s_row[xc] + s_row[xp]) * 0.5;
+                    dst_row[o1 + 1] = (s_row[xc + 1] + s_row[xp + 1]) * 0.5;
+                    dst_row[o1 + 2] = (s_row[xc + 2] + s_row[xp + 2]) * 0.5;
+                    ox += 2;
+                }
+                for ox in ox..out_w {
+                    let o = ox * 3;
+                    let c0 = ox / 2;
+                    if ox & 1 == 0 {
+                        let xm = reflect101_idx(c0 as isize - 1, sw) * 3;
+                        let xc = reflect101_idx(c0 as isize, sw) * 3;
+                        let xp = reflect101_idx(c0 as isize + 1, sw) * 3;
+                        for c in 0..3 {
+                            dst_row[o + c] =
+                                (s_row[xm + c] + 6.0 * s_row[xc + c] + s_row[xp + c]) * 0.125;
+                        }
+                    } else {
+                        let xl = reflect101_idx(c0 as isize, sw) * 3;
+                        let xr = reflect101_idx(c0 as isize + 1, sw) * 3;
+                        for c in 0..3 {
+                            dst_row[o + c] = (s_row[xl + c] + s_row[xr + c]) * 0.5;
+                        }
+                    }
+                }
+            } else {
+                for ox in safe_start..safe_end {
+                    let o = ox * ch;
+                    let c0 = ox / 2;
+                    if ox & 1 == 0 {
+                        let xm = (c0 - 1) * ch;
+                        let xc = c0 * ch;
+                        let xp = (c0 + 1) * ch;
+                        for c in 0..ch {
+                            dst_row[o + c] =
+                                (s_row[xm + c] + 6.0 * s_row[xc + c] + s_row[xp + c]) * 0.125;
+                        }
+                    } else {
+                        let xl = c0 * ch;
+                        let xr = (c0 + 1) * ch;
+                        for c in 0..ch {
+                            dst_row[o + c] = (s_row[xl + c] + s_row[xr + c]) * 0.5;
+                        }
+                    }
+                }
+                for ox in safe_end..out_w {
+                    let o = ox * ch;
+                    let c0 = ox / 2;
+                    if ox & 1 == 0 {
+                        let xm = reflect101_idx(c0 as isize - 1, sw) * ch;
+                        let xc = reflect101_idx(c0 as isize, sw) * ch;
+                        let xp = reflect101_idx(c0 as isize + 1, sw) * ch;
+                        for c in 0..ch {
+                            dst_row[o + c] =
+                                (s_row[xm + c] + 6.0 * s_row[xc + c] + s_row[xp + c]) * 0.125;
+                        }
+                    } else {
+                        let xl = reflect101_idx(c0 as isize, sw) * ch;
+                        let xr = reflect101_idx(c0 as isize + 1, sw) * ch;
+                        for c in 0..ch {
+                            dst_row[o + c] = (s_row[xl + c] + s_row[xr + c]) * 0.5;
+                        }
+                    }
+                }
+            }
         });
 
     let mut out = vec![0.0f32; out_w * out_h * ch];
-    let row_len = out_w * ch;
     out.par_chunks_mut(row_len)
         .enumerate()
         .for_each(|(oy, dst_row)| {
+            let c0 = oy / 2;
             if oy & 1 == 0 {
-                let c0 = oy / 2;
-                let rm = &horiz[reflect101_idx(c0 as isize - 1, sh) * row_len
-                    ..reflect101_idx(c0 as isize - 1, sh) * row_len + row_len];
-                let rc = &horiz[reflect101_idx(c0 as isize, sh) * row_len
-                    ..reflect101_idx(c0 as isize, sh) * row_len + row_len];
-                let rp = &horiz[reflect101_idx(c0 as isize + 1, sh) * row_len
-                    ..reflect101_idx(c0 as isize + 1, sh) * row_len + row_len];
+                let im = reflect101_idx(c0 as isize - 1, sh) * row_len;
+                let ic = reflect101_idx(c0 as isize, sh) * row_len;
+                let ip = reflect101_idx(c0 as isize + 1, sh) * row_len;
+                let rm = &horiz[im..im + row_len];
+                let rc = &horiz[ic..ic + row_len];
+                let rp = &horiz[ip..ip + row_len];
                 for i in 0..row_len {
-                    dst_row[i] = (rm[i] + 6.0 * rc[i] + rp[i]) * (1.0 / 8.0);
+                    dst_row[i] = (rm[i] + 6.0 * rc[i] + rp[i]) * 0.125;
                 }
             } else {
-                let c0 = oy / 2;
-                let rl = &horiz[reflect101_idx(c0 as isize, sh) * row_len
-                    ..reflect101_idx(c0 as isize, sh) * row_len + row_len];
-                let rr = &horiz[reflect101_idx(c0 as isize + 1, sh) * row_len
-                    ..reflect101_idx(c0 as isize + 1, sh) * row_len + row_len];
+                let il = reflect101_idx(c0 as isize, sh) * row_len;
+                let ir = reflect101_idx(c0 as isize + 1, sh) * row_len;
+                let rl = &horiz[il..il + row_len];
+                let rr = &horiz[ir..ir + row_len];
                 for i in 0..row_len {
                     dst_row[i] = (rl[i] + rr[i]) * 0.5;
                 }
@@ -1216,23 +1297,40 @@ fn fast_laplacian_pyramid_blend(
     let mut fg_cur = vec![0.0f32; pw * ph * 3];
     let mut bg_cur = vec![0.0f32; pw * ph * 3];
     let mut a_cur = vec![0.0f32; pw * ph];
-    for y in 0..ph {
-        let sy = y.min(h - 1);
-        for x in 0..pw {
-            let sx = x.min(w - 1);
-            let src_i = sy * w + sx;
-            let dst_i = y * pw + x;
-            a_cur[dst_i] = alpha.data[src_i].clamp(0.0, 1.0);
-            let so = src_i * 3;
-            let doff = dst_i * 3;
-            fg_cur[doff] = fg.data[so] as f32;
-            fg_cur[doff + 1] = fg.data[so + 1] as f32;
-            fg_cur[doff + 2] = fg.data[so + 2] as f32;
-            bg_cur[doff] = bg.data[so] as f32;
-            bg_cur[doff + 1] = bg.data[so + 1] as f32;
-            bg_cur[doff + 2] = bg.data[so + 2] as f32;
-        }
-    }
+    let row3 = pw * 3;
+    fg_cur
+        .par_chunks_mut(row3)
+        .zip(bg_cur.par_chunks_mut(row3))
+        .zip(a_cur.par_chunks_mut(pw))
+        .enumerate()
+        .for_each(|(y, ((f_row, b_row), a_row))| {
+            let sy = y.min(h - 1);
+            let s_row_m = &alpha.data[sy * w..(sy + 1) * w];
+            let s_row_f = &fg.data[sy * w * 3..(sy + 1) * w * 3];
+            let s_row_b = &bg.data[sy * w * 3..(sy + 1) * w * 3];
+            for x in 0..w {
+                a_row[x] = s_row_m[x].clamp(0.0, 1.0);
+                let o = x * 3;
+                f_row[o] = s_row_f[o] as f32;
+                f_row[o + 1] = s_row_f[o + 1] as f32;
+                f_row[o + 2] = s_row_f[o + 2] as f32;
+                b_row[o] = s_row_b[o] as f32;
+                b_row[o + 1] = s_row_b[o + 1] as f32;
+                b_row[o + 2] = s_row_b[o + 2] as f32;
+            }
+            for x in w..pw {
+                let sx = w - 1;
+                a_row[x] = s_row_m[sx].clamp(0.0, 1.0);
+                let so = sx * 3;
+                let o = x * 3;
+                f_row[o] = s_row_f[so] as f32;
+                f_row[o + 1] = s_row_f[so + 1] as f32;
+                f_row[o + 2] = s_row_f[so + 2] as f32;
+                b_row[o] = s_row_b[so] as f32;
+                b_row[o + 1] = s_row_b[so + 1] as f32;
+                b_row[o + 2] = s_row_b[so + 2] as f32;
+            }
+        });
 
     let eff_levels = levels.clamp(2, 5);
     let mut g_fg = vec![(fg_cur, pw, ph)];
@@ -1243,9 +1341,17 @@ fn fast_laplacian_pyramid_blend(
         if cw.min(ch) < 8 {
             break;
         }
-        let (f_dn, nw, nh) = fast_pyr_down_f32(fc, cw, ch, 3);
-        let (b_dn, _, _) = fast_pyr_down_f32(&g_bg.last().unwrap().0, cw, ch, 3);
-        let (a_dn, _, _) = fast_pyr_down_f32(&g_al.last().unwrap().0, cw, ch, 1);
+        let ref bc = g_bg.last().unwrap().0;
+        let ref ac = g_al.last().unwrap().0;
+        let ((f_dn, nw, nh), ((b_dn, _, _), (a_dn, _, _))) = rayon::join(
+            || fast_pyr_down_f32(fc, cw, ch, 3),
+            || {
+                rayon::join(
+                    || fast_pyr_down_f32(bc, cw, ch, 3),
+                    || fast_pyr_down_f32(ac, cw, ch, 1),
+                )
+            },
+        );
         g_fg.push((f_dn, nw, nh));
         g_bg.push((b_dn, nw, nh));
         g_al.push((a_dn, nw, nh));
@@ -1273,9 +1379,16 @@ fn fast_laplacian_pyramid_blend(
         let (ref ac, _, _) = g_al[lvl];
 
         let (ref f_nxt, nw, nh) = g_fg[lvl + 1];
-        let f_up = fast_pyr_up_f32(f_nxt, nw, nh, cw, ch, 3);
-        let b_up = fast_pyr_up_f32(&g_bg[lvl + 1].0, nw, nh, cw, ch, 3);
-        let mut cur = fast_pyr_up_f32(&recon, rw, rh, cw, ch, 3);
+        let (ref b_nxt, _, _) = g_bg[lvl + 1];
+        let (f_up, (b_up, mut cur)) = rayon::join(
+            || fast_pyr_up_f32(f_nxt, nw, nh, cw, ch, 3),
+            || {
+                rayon::join(
+                    || fast_pyr_up_f32(b_nxt, nw, nh, cw, ch, 3),
+                    || fast_pyr_up_f32(&recon, rw, rh, cw, ch, 3),
+                )
+            },
+        );
 
         cur.par_chunks_mut(cw * 3)
             .enumerate()
@@ -1356,11 +1469,13 @@ fn fast_roi_warp_and_blend(
     m_roi.m[0][2] -= x1 as f32;
     m_roi.m[1][2] -= y1 as f32;
 
+    let mut pl = StageLap::new();
     let warped_fg = fast_warp_affine_bgr(fg_crop, &m_roi, roi_w, roi_h, BorderMode::Reflect101);
     let mut warped_mask =
         fast_warp_affine_mask(fg_mask, &m_roi, roi_w, roi_h, BorderMode::Constant(0.0));
     warped_mask.clamp_01();
 
+    pl.lap("warp");
     let bg_roi = frame_bgr.crop_roi(x1, y1, x2, y2);
     let blended = match blend_mode {
         BlendMode::Alpha => {
@@ -1392,6 +1507,11 @@ fn fast_roi_warp_and_blend(
         }
     };
     frame_bgr.blit_roi(x1, y1, &blended);
+    pl.lap("blend");
+    if pl.on {
+        eprintln!("  [roi {roi_w}x{roi_h} levels={pyr_levels} {blend_mode:?}]");
+    }
+    pl.print("warp+blend");
 }
 
 /// Interior feature shield WITHOUT any `9x9` eroded moat around the forehead/temples:
@@ -2486,11 +2606,11 @@ impl FaceSwapper {
     {
         let mut swapped_crop = swapped_crop_in.clone();
         let size = swapped_crop.width;
+        let mut pl = StageLap::new();
 
-        let diag_dir = std::env::var("OSWF_DIAG_DIR").ok();
-        let diag_tag = std::env::var("OSWF_DIAG_TAG").unwrap_or_else(|_| "diag".into());
+        let diag = crate::profiling::diag_dir_and_tag();
         let dump_bgr = |name: &str, img: &ImageBgr| {
-            if let Some(ref d) = diag_dir {
+            if let Some((d, diag_tag)) = diag {
                 let p = std::path::Path::new(d);
                 let _ = std::fs::create_dir_all(p);
                 let mut rgb = Vec::with_capacity(img.data.len());
@@ -2509,7 +2629,7 @@ impl FaceSwapper {
             }
         };
         let dump_mask = |name: &str, m: &MaskF32| {
-            if let Some(ref d) = diag_dir {
+            if let Some((d, diag_tag)) = diag {
                 let p = std::path::Path::new(d);
                 let _ = std::fs::create_dir_all(p);
                 let gray: Vec<u8> = m.data.iter().map(|&v| (v.clamp(0.0, 1.0) * 255.0) as u8).collect();
@@ -2534,6 +2654,7 @@ impl FaceSwapper {
         let aligned_kps5_vec = affine_m.transform_points(&face.kps5);
         let mut aligned_kps5 = [[0.0f32; 2]; 5];
         aligned_kps5.copy_from_slice(&aligned_kps5_vec[..5]);
+        pl.lap("struct");
 
         let (mut mask_base, skin_base, xseg_arcface) = if let Some(mkr) = masker {
             let bise_ctx = bisenet_regions_512.map(|(reg, m_ffhq)| (reg, m_ffhq, affine_m));
@@ -2557,6 +2678,7 @@ impl FaceSwapper {
         } else {
             (build_elliptical_mask(size, params.mask_feather), None, None)
         };
+        pl.lap("mask");
         dump_bgr("swapped_raw", &swapped_crop);
         dump_mask("mask_base", &mask_base);
 
@@ -2662,6 +2784,7 @@ impl FaceSwapper {
             }
         }
 
+        pl.lap("forehead");
         let ct_mode = if params.color_match {
             params.color_transfer_mode
         } else {
@@ -2697,6 +2820,7 @@ impl FaceSwapper {
             }
         }
 
+        pl.lap("color+mouth");
         let mut final_mask = mask_base;
         let mut final_skin = skin_base;
         let mut final_affine = *affine_m;
@@ -2787,6 +2911,7 @@ impl FaceSwapper {
             );
         }
 
+        pl.lap("restore/grain");
         let strength = params.swap_strength.clamp(0.0, 1.0);
         if strength <= 0.001 {
             return Ok((swapped_crop, xseg_arcface));
@@ -2799,6 +2924,7 @@ impl FaceSwapper {
         let k_stage2 = ((final_size as f32 * 0.09).round() as usize).max(19) | 1;
         swapped_crop = fast_extrapolate_border_colors(&swapped_crop, &final_mask, 0.58, k_stage1);
         swapped_crop = fast_extrapolate_border_colors(&swapped_crop, &final_mask, 0.42, k_stage2);
+        pl.lap("extrapolate");
         dump_bgr("after_restore_extrap", &swapped_crop);
         dump_mask("final_mask", &final_mask);
         let scaled_mask = if (strength - 1.0).abs() > 1e-4 {
@@ -2820,6 +2946,8 @@ impl FaceSwapper {
             if live_fast || final_size < 384 { 3 } else { 4 },
             16,
         );
+        pl.lap("warp+blend");
+        pl.print("composite");
         Ok((swapped_crop, xseg_arcface))
     }
 

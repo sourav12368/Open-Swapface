@@ -345,7 +345,7 @@ pub(crate) fn fast_bgr_to_lab_f32(bgr: &ImageBgr) -> ImageF32 {
                 let fy = if yr > 0.008856 { yr.cbrt() } else { 7.787 * yr + LAB_OFF };
                 let fz = if zr > 0.008856 { zr.cbrt() } else { 7.787 * zr + LAB_OFF };
 
-                let l = if yr > 0.008856 { 116.0 * yr.cbrt() - 16.0 } else { 903.3 * yr };
+                let l = if yr > 0.008856 { 116.0 * fy - 16.0 } else { 903.3 * yr };
                 dst_row[o] = l * 2.55;
                 dst_row[o + 1] = 500.0 * (fx - fy) + 128.0;
                 dst_row[o + 2] = 200.0 * (fy - fz) + 128.0;
@@ -1593,6 +1593,8 @@ impl FaceMasker {
             c2[i] = px[0] as f32 * s_b + b_b;
         }
 
+        let mut pl = crate::profiling::StageLap::new();
+        pl.lap("prep");
         let inp_val = make_input_value_f32_or_f16(&[1, 3, size, size], nchw, inp_meta.elem_type)?;
         let (out_shape, out_data) = {
             let out0_name = loaded
@@ -1607,6 +1609,7 @@ impl FaceMasker {
             let outputs = sess.run_with_options(vec![(inp_meta.name.clone(), inp_val)], &opts)?;
             crate::detector::extract_tensor_f32(&outputs[0])?
         };
+        pl.lap("infer");
 
         let (num_c, lh, lw, is_nhwc) = match out_shape.as_slice() {
             [1, c, h, w] if *c <= 32 => (*c, *h, *w, false),
@@ -1819,8 +1822,121 @@ impl FaceMasker {
         let hair_cnt = hair_only.data.iter().filter(|&&v| v > 0.48).count();
         let hair_ratio = hair_cnt as f32 / hair_only.data.len().max(1) as f32;
 
-        // Run morph close + fast blur at 256x256 when out_h >= 512, then upsample smoothly
-        let prep_closed = |m: MaskF32, blur_frac: f32| -> MaskF32 {
+        // Single-threaded L2-cache-resident helpers so independent BiSeNet masks run in parallel
+        // with one rayon barrier instead of 50+ barriers.
+        let blur_1ch_st = |src: &MaskF32, ksize: usize| -> MaskF32 {
+            let (w, h) = (src.width, src.height);
+            if w == 0 || h == 0 {
+                return src.clone();
+            }
+            let k_n = ksize | 1;
+            let kernel = gaussian_kernel_1d_fast(k_n, 0.0);
+            let r = kernel.len() / 2;
+            let left_end = r.min(w);
+            let right_start = w.saturating_sub(r).max(left_end);
+            let mut horiz = vec![0.0f32; w * h];
+            for y in 0..h {
+                let srow = &src.data[y * w..(y + 1) * w];
+                let drow = &mut horiz[y * w..(y + 1) * w];
+                for x in 0..left_end {
+                    let mut acc = 0.0f32;
+                    for (ki, &kv) in kernel.iter().enumerate() {
+                        acc += srow[reflect101(x as isize + ki as isize - r as isize, w)] * kv;
+                    }
+                    drow[x] = acc;
+                }
+                for x in left_end..right_start {
+                    let base = x - r;
+                    let mut acc = 0.0f32;
+                    for (ki, &kv) in kernel.iter().enumerate() {
+                        acc += srow[base + ki] * kv;
+                    }
+                    drow[x] = acc;
+                }
+                for x in right_start..w {
+                    let mut acc = 0.0f32;
+                    for (ki, &kv) in kernel.iter().enumerate() {
+                        acc += srow[reflect101(x as isize + ki as isize - r as isize, w)] * kv;
+                    }
+                    drow[x] = acc;
+                }
+            }
+            let mut out = vec![0.0f32; w * h];
+            for y in 0..h {
+                let drow = &mut out[y * w..(y + 1) * w];
+                for (kj, &kv) in kernel.iter().enumerate() {
+                    let iy = reflect101(y as isize + kj as isize - r as isize, h);
+                    let srow = &horiz[iy * w..(iy + 1) * w];
+                    for x in 0..w {
+                        drow[x] += srow[x] * kv;
+                    }
+                }
+            }
+            MaskF32 {
+                width: w,
+                height: h,
+                data: out,
+            }
+        };
+
+        let morph_rect_st = |src: &MaskF32, kw: usize, kh: usize, is_dilate: bool| -> MaskF32 {
+            let (w, h) = (src.width, src.height);
+            let rx = (kw / 2) as isize;
+            let ry = (kh / 2) as isize;
+            if w == 0 || h == 0 || (rx == 0 && ry == 0) {
+                return src.clone();
+            }
+            let mut horiz = vec![0.0f32; w * h];
+            for y in 0..h {
+                let srow = &src.data[y * w..(y + 1) * w];
+                let drow = &mut horiz[y * w..(y + 1) * w];
+                for x in 0..w {
+                    let x0 = (x as isize - rx).max(0) as usize;
+                    let x1 = (x as isize + rx).min((w - 1) as isize) as usize;
+                    let mut acc = srow[x0];
+                    if is_dilate {
+                        for &v in &srow[(x0 + 1)..=x1] {
+                            if v > acc { acc = v; }
+                        }
+                    } else {
+                        for &v in &srow[(x0 + 1)..=x1] {
+                            if v < acc { acc = v; }
+                        }
+                    }
+                    drow[x] = acc;
+                }
+            }
+            let mut out = vec![0.0f32; w * h];
+            for y in 0..h {
+                let y0 = (y as isize - ry).max(0) as usize;
+                let y1 = (y as isize + ry).min((h - 1) as isize) as usize;
+                let drow = &mut out[y * w..(y + 1) * w];
+                drow.copy_from_slice(&horiz[y0 * w..(y0 + 1) * w]);
+                if is_dilate {
+                    for yy in (y0 + 1)..=y1 {
+                        let srow = &horiz[yy * w..(yy + 1) * w];
+                        for x in 0..w {
+                            if srow[x] > drow[x] { drow[x] = srow[x]; }
+                        }
+                    }
+                } else {
+                    for yy in (y0 + 1)..=y1 {
+                        let srow = &horiz[yy * w..(yy + 1) * w];
+                        for x in 0..w {
+                            if srow[x] < drow[x] { drow[x] = srow[x]; }
+                        }
+                    }
+                }
+            }
+            MaskF32 {
+                width: w,
+                height: h,
+                data: out,
+            }
+        };
+
+        // Run morph close + fast blur at 256x256 when out_h >= 512, then upsample smoothly once.
+        let prep_closed_st = |m: MaskF32, blur_frac: f32, dilate_after: usize| -> MaskF32 {
             let work_w = if out_w >= 512 { 256 } else { out_w };
             let work_h = if out_h >= 512 { 256 } else { out_h };
             let m_work = if m.width != work_w || m.height != work_h {
@@ -1828,10 +1944,15 @@ impl FaceMasker {
             } else {
                 m
             };
-            let closed = fast_morph_close_rect(&m_work, 3, 3);
+            let dil = morph_rect_st(&m_work, 3, 3, true);
+            let closed = morph_rect_st(&dil, 3, 3, false);
             let k = ((work_h as f32 * blur_frac).round() as usize).max(3) | 1;
-            let mut b = fast_gaussian_blur_mask(&closed, k, 0.0);
+            let mut b = blur_1ch_st(&closed, k);
             b.clamp_01();
+            // Dilate raw_head_union directly at work resolution to avoid a 512->256->512 roundtrip.
+            if dilate_after > 1 {
+                b = morph_rect_st(&b, dilate_after, dilate_after, true);
+            }
             if b.width != out_w || b.height != out_h {
                 let mut up = resize_mask(&b, out_w, out_h);
                 up.clamp_01();
@@ -1841,10 +1962,10 @@ impl FaceMasker {
             }
         };
 
-        let prep_eroded_hair = |m: MaskF32| -> MaskF32 {
-            let eroded = fast_morph_rect(&m, 3, 3, false);
+        let prep_eroded_hair_st = |m: MaskF32| -> MaskF32 {
+            let eroded = morph_rect_st(&m, 3, 3, false);
             let k = ((m.height as f32 * 0.012).round() as usize).clamp(3, 7) | 1;
-            let mut b = fast_gaussian_blur_mask(&eroded, k, 0.0);
+            let mut b = blur_1ch_st(&eroded, k);
             b.clamp_01();
             if b.width != out_w || b.height != out_h {
                 let mut up = resize_mask(&b, out_w, out_h);
@@ -1855,11 +1976,43 @@ impl FaceMasker {
             }
         };
 
-        let clean_swap = prep_closed(swap_prob, 0.02);
-        let clean_skin = prep_closed(skin_prob, 0.016);
-        let clean_brow = prep_closed(brow_prob, 0.015);
-        let clean_mouth = prep_closed(mouth_prob, 0.015);
-        let eroded_hair = prep_eroded_hair(hair_only);
+        let ((clean_swap, clean_skin), (clean_brow, clean_mouth), (eroded_hair, raw_head_union_mask), (cloth_hat_mask, cloth_only_mask)) = {
+            let ((a, b), (c, d)) = rayon::join(
+                || {
+                    rayon::join(
+                        || {
+                            rayon::join(
+                                || prep_closed_st(swap_prob, 0.02, 0),
+                                || prep_closed_st(skin_prob, 0.016, 0),
+                            )
+                        },
+                        || {
+                            rayon::join(
+                                || prep_closed_st(brow_prob, 0.015, 0),
+                                || prep_closed_st(mouth_prob, 0.015, 0),
+                            )
+                        },
+                    )
+                },
+                || {
+                    rayon::join(
+                        || {
+                            rayon::join(
+                                || prep_eroded_hair_st(hair_only),
+                                || prep_closed_st(raw_head_prob, 0.015, 5),
+                            )
+                        },
+                        || {
+                            rayon::join(
+                                || prep_closed_st(cloth_hat_prob, 0.02, 0),
+                                || prep_closed_st(cloth_only_prob, 0.02, 0),
+                            )
+                        },
+                    )
+                },
+            );
+            (a, b, c, d)
+        };
 
         let mut head_mask = MaskF32 {
             width: out_w,
@@ -1872,19 +2025,15 @@ impl FaceMasker {
                 .collect(),
         };
         head_mask.clamp_01();
-
-        let raw_head_prep = prep_closed(raw_head_prob, 0.015);
-        let raw_head_sm = resize_mask(&raw_head_prep, (out_w / 2).max(1), (out_h / 2).max(1));
-        let mut raw_head_union_mask =
-            resize_mask(&fast_morph_rect(&raw_head_sm, 5, 5, true), out_w, out_h);
-        raw_head_union_mask.clamp_01();
+        pl.lap("post");
+        pl.print("bisenet");
 
         Ok(BisenetRegions {
             swap_mask: clean_swap,
             hair_ear_mask: eroded_hair,
             head_mask,
-            cloth_hat_mask: prep_closed(cloth_hat_prob, 0.02),
-            cloth_only_mask: prep_closed(cloth_only_prob, 0.02),
+            cloth_hat_mask,
+            cloth_only_mask,
             raw_head_union_mask,
             hair_ratio,
             skin_mask: Some(clean_skin),
@@ -2014,6 +2163,7 @@ impl FaceMasker {
         let mut skin_mask: Option<MaskF32> = None;
         let mut xseg_active: Option<MaskF32> = None;
         let mut mask = base.clone();
+        let mut pl = crate::profiling::StageLap::new();
 
         if mask_mode != MaskMode::Ellipse {
             let has_bisenet = (bisenet_regions_512.is_some() || bisenet_session_fallback.is_some())
@@ -2063,10 +2213,10 @@ impl FaceMasker {
                     xseg_active = Some(xseg);
                 }
             }
+            pl.lap("xseg");
 
-            if let Ok(dir) = std::env::var("OSWF_DIAG_DIR") {
-                let tag = std::env::var("OSWF_DIAG_TAG").unwrap_or_else(|_| "diag".into());
-                let p = std::path::Path::new(&dir);
+            if let Some((dir, tag)) = crate::profiling::diag_dir_and_tag() {
+                let p = std::path::Path::new(dir);
                 let _ = std::fs::create_dir_all(p);
                 if let Some(ref xm) = xseg_active {
                     let gray: Vec<u8> = xm.data.iter().map(|&v| (v.clamp(0.0, 1.0) * 255.0) as u8).collect();
@@ -2110,9 +2260,8 @@ impl FaceMasker {
                     (base.clone(), None)
                 };
 
-                if let Ok(dir) = std::env::var("OSWF_DIAG_DIR") {
-                    let tag = std::env::var("OSWF_DIAG_TAG").unwrap_or_else(|_| "diag".into());
-                    let p = std::path::Path::new(&dir);
+                if let Some((dir, tag)) = crate::profiling::diag_dir_and_tag() {
+                    let p = std::path::Path::new(dir);
                     let _ = std::fs::create_dir_all(p);
                     let gray: Vec<u8> = bise.data.iter().map(|&v| (v.clamp(0.0, 1.0) * 255.0) as u8).collect();
                     let _ = image::save_buffer(p.join(format!("{tag}_bise_mask.png")), &gray, bise.width as u32, bise.height as u32, image::ColorType::L8);
@@ -2201,6 +2350,7 @@ impl FaceMasker {
             // Fuse verified hyperswap learned mask softly via inward erosion + wide Gaussian feathering
             // strictly inside hyperswap_mask so outer cheeks/chin/jaw never pull unswapped target beard
             // pixels from outside hyperswap_mask, with a 0.85 floor only in the tight central inner-feature core.
+            pl.lap("bisenet-warp");
             if let Some(hs) = hyperswap_mask {
                 let hs_resized = if hs.width == size && hs.height == size {
                     std::borrow::Cow::Borrowed(hs)
@@ -2229,6 +2379,7 @@ impl FaceMasker {
             }
         }
 
+        pl.lap("hyperswap-mask");
         mask.zero_border(2);
         mask.clamp_01();
 
@@ -2243,6 +2394,8 @@ impl FaceMasker {
             sk.clamp_01();
         }
 
+        pl.lap("ema");
+        pl.print("mask");
         Ok((mask, skin_mask, xseg_active))
     }
 }

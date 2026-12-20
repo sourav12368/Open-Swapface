@@ -23,7 +23,8 @@ pub fn render_live_workspace(
     ui: &mut egui::Ui,
     state: &mut LiveTabState,
     ready: bool,
-    params: &SwapParams,
+    restorer_allowed: bool,
+    params: &mut SwapParams,
     source_vault: &[SourceVaultEntry],
     active_vault_idx: &mut Option<usize>,
     engine: Option<&Arc<Mutex<SwapEngine>>>,
@@ -132,7 +133,7 @@ pub fn render_live_workspace(
         });
 
         ui.add_space(4.0);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui
                 .selectable_label(state.mirror, if state.mirror { "Mirror On" } else { "Mirror Off" })
                 .clicked()
@@ -157,6 +158,45 @@ pub fn render_live_workspace(
                 state.paused = !state.paused;
                 if let Some(ref h) = live_handle {
                     h.set_paused(state.paused);
+                }
+            }
+
+            let mut params_changed = false;
+            if ui
+                .selectable_label(params.hold_lost_face, "Freeze If No Face")
+                .on_hover_text("Hold the last clear swapped frame when the face briefly turns away or hides")
+                .clicked()
+            {
+                params.hold_lost_face = !params.hold_lost_face;
+                params_changed = true;
+            }
+            ui.add_enabled_ui(restorer_allowed, |ui| {
+                let enh_on = restorer_allowed && params.restoration_enabled;
+                if ui
+                    .selectable_label(enh_on, "Face Enhancer")
+                    .on_hover_text(if restorer_allowed {
+                        "Sharpen face clarity on the live feed (uses more GPU memory)"
+                    } else {
+                        "Unavailable in Cool & Quiet mode"
+                    })
+                    .clicked()
+                {
+                    params.restoration_enabled = !params.restoration_enabled;
+                    params_changed = true;
+                }
+            });
+            let shape_on = params.face_structure_strength > 0.05;
+            if ui
+                .selectable_label(shape_on, "Face Shape")
+                .on_hover_text("Match the chosen face's jaw and cheekbone proportions")
+                .clicked()
+            {
+                params.face_structure_strength = if shape_on { 0.0 } else { 0.35 };
+                params_changed = true;
+            }
+            if params_changed {
+                if let Some(ref h) = live_handle {
+                    h.update_params(params.clone());
                 }
             }
 

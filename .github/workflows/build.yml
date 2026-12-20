@@ -31,7 +31,7 @@ jobs:
             launcher: Open Swapface.sh
             bin_ext: ""
           - name: macOS Apple Silicon (macos-arm64)
-            os: macos-14
+            os: macos-15
             tag: macos-arm64
             launcher: Open Swapface.command
             bin_ext: ""
